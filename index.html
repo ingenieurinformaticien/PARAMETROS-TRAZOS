@@ -1276,6 +1276,9 @@
 
       filtered.forEach(({ s, idx }) => {
         const photos = getSessionPhotos(s);
+        const colorNameOnly = String(s.esmalteColor || '-')
+          .replace(/^DPC\s*\d+\s*/i, '')
+          .trim() || '-';
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-abBg';
         tr.innerHTML = `
@@ -1289,7 +1292,7 @@
           <td class="p-2 border-r border-black/20 whitespace-nowrap">
             <span class="inline-flex items-center gap-1">
               <span class="w-3 h-3 border border-black inline-block" style="background:${escapeHtml(s.esmalteHex || '#FFFFFF')}"></span>
-              ${escapeHtml(s.esmalteColor || '-')}
+              ${escapeHtml(colorNameOnly)}
             </span>
           </td>
           <td class="p-2 border-r border-black/20 text-center whitespace-nowrap">
