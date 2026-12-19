@@ -173,6 +173,23 @@
     </div>
   </header>
 
+  <!-- ==================== MODAL: CONFIRMACIÓN ==================== -->
+  <div id="confirmDeleteModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3">
+    <div class="bg-abPanel border border-black w-full max-w-sm p-3 space-y-3">
+      <div class="flex items-center justify-between border-b border-black pb-2">
+        <h2 id="confirmDeleteTitle" class="text-[11px] uppercase font-bold">CONFIRMAR ELIMINACIÓN</h2>
+        <button type="button" onclick="closeConfirmDeleteModal()" class="ab-btn px-2 py-0.5 text-[10px]">X</button>
+      </div>
+      <p id="confirmDeleteMessage" class="text-[11px] uppercase text-black leading-snug bg-white border border-black p-2.5">
+        ¿SEGURO QUE QUIERES ELIMINAR ESTE ELEMENTO?
+      </p>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeConfirmDeleteModal()" class="ab-btn py-2 text-[10px] uppercase">CANCELAR</button>
+        <button id="confirmDeleteAcceptBtn" type="button" class="ab-btn-accent py-2 text-[10px] uppercase font-bold">SÍ, ELIMINAR</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MAIN ==================== -->
   <main class="flex-1 w-full max-w-7xl mx-auto p-2 sm:p-3 space-y-3 pb-10">
 
@@ -691,8 +708,30 @@
 
     let activePhotoSessionIndex = -1;
     let statusTimer = null;
+    let pendingDeleteCallback = null;
+
+    function openConfirmDeleteModal(title, message, onConfirm) {
+      pendingDeleteCallback = typeof onConfirm === 'function' ? onConfirm : null;
+      document.getElementById('confirmDeleteTitle').textContent = title || 'CONFIRMAR ELIMINACIÓN';
+      document.getElementById('confirmDeleteMessage').textContent = message || '¿SEGURO QUE QUIERES ELIMINAR ESTE ELEMENTO?';
+      document.getElementById('confirmDeleteModal').classList.remove('hidden');
+    }
+
+    function closeConfirmDeleteModal() {
+      pendingDeleteCallback = null;
+      document.getElementById('confirmDeleteModal').classList.add('hidden');
+    }
 
     function init() {
+      const acceptBtn = document.getElementById('confirmDeleteAcceptBtn');
+      if (acceptBtn) {
+        acceptBtn.addEventListener('click', () => {
+          const cb = pendingDeleteCallback;
+          closeConfirmDeleteModal();
+          if (cb) cb();
+        });
+      }
+
       const now = new Date();
       document.getElementById('currentDateLabel').textContent = now.toLocaleDateString('es-ES');
       document.getElementById('inFecha').value = now.toISOString().slice(0, 10);
@@ -1001,11 +1040,20 @@
     }
 
     function deleteProfile(idx) {
-      state.favorites.splice(idx, 1);
-      saveFavoritesLocal();
-      renderFavoritesSelect();
-      renderFavoritosManager();
-      showStatus('OK: PERFIL ELIMINADO.', 'info');
+      const p = state.favorites[idx];
+      if (!p) return;
+      const label = p.nombre || `PERFIL ${idx + 1}`;
+      openConfirmDeleteModal(
+        'ELIMINAR PERFIL',
+        `¿SEGURO QUE QUIERES ELIMINAR EL PERFIL "${label}"?`,
+        () => {
+          state.favorites.splice(idx, 1);
+          saveFavoritesLocal();
+          renderFavoritesSelect();
+          renderFavoritosManager();
+          showStatus('OK: PERFIL ELIMINADO.', 'info');
+        }
+      );
     }
 
     // ==================== FAVORITOS (solo marcador ★) ====================
@@ -1256,7 +1304,7 @@
           </td>
           <td class="p-2 text-center whitespace-nowrap">
             <button type="button" onclick="openFiche(${idx})" class="ab-btn px-1.5 py-0.5 text-[9px]">VER</button>
-            <button type="button" onclick="deleteSession(${idx})" class="ab-btn px-1.5 py-0.5 text-[9px]">×</button>
+            <button type="button" onclick="deleteSession(${idx})" class="ab-btn px-1.5 py-0.5 text-[9px] ml-2">×</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -1281,7 +1329,7 @@
             </div>
             <div class="flex items-center gap-1">
               <button type="button" onclick="openFiche(${idx})" class="ab-btn-accent px-2.5 py-1 text-[9px] font-bold">VER</button>
-              <button type="button" onclick="deleteSession(${idx})" class="ab-btn px-2 py-1 text-[9px]">×</button>
+              <button type="button" onclick="deleteSession(${idx})" class="ab-btn px-2 py-1 text-[9px] ml-2">×</button>
             </div>
           </div>
         `;
@@ -1295,12 +1343,20 @@
     }
 
     function deleteSession(idx) {
-      state.sessions.splice(idx, 1);
-      saveSessionsLocal();
-      renderHistorial();
-      renderFicheSelect();
-      renderFiche();
-      showStatus('OK: SESIÓN ELIMINADA.', 'info');
+      const s = state.sessions[idx];
+      if (!s) return;
+      openConfirmDeleteModal(
+        'ELIMINAR SESIÓN',
+        `¿SEGURO QUE QUIERES ELIMINAR ${s.id} — ${s.proyecto || 'SIN NOMBRE'}?`,
+        () => {
+          state.sessions.splice(idx, 1);
+          saveSessionsLocal();
+          renderHistorial();
+          renderFicheSelect();
+          renderFiche();
+          showStatus('OK: SESIÓN ELIMINADA.', 'info');
+        }
+      );
     }
 
     function exportCSV() {
