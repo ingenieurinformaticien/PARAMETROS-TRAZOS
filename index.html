@@ -29,8 +29,8 @@
             abBg: '#F0F0F0',
             abPanel: '#D4D4D4',
             abAccent: '#E8FF00',
-            abBlack: '#000000',
-            abMuted: '#888888'
+            abAccentHover: '#D4EA00',
+            abBlack: '#000000'
           }
         }
       }
@@ -90,7 +90,7 @@
     }
     .ab-input:focus {
       border-color: #000000;
-      background-color: #FDFFE0;
+      background-color: #FCFFE0;
     }
 
     .ab-panel {
@@ -105,16 +105,25 @@
       padding: 8px;
     }
 
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #F0F0F0; border: 1px solid #888888; }
+    ::-webkit-scrollbar-thumb { background: #000000; }
+
     @media print {
-      .no-print { display: none !important; }
+      header, .no-print { display: none !important; }
       body { background: #FFFFFF !important; }
+      .ab-panel, .ab-subpanel { background: #FFFFFF !important; }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- Hidden file inputs for Photos & Camera -->
+  <input id="photoFileInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoFileSelected(event)">
+  <input id="photoCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFileSelected(event)">
+
   <!-- ==================== TOP BAR ==================== -->
-  <header class="sticky top-0 z-40 bg-abPanel border-b border-black no-print">
+  <header class="sticky top-0 z-40 bg-abPanel border-b border-black">
     <div class="max-w-7xl mx-auto px-2 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <div class="w-4 h-4 bg-abAccent border border-black shrink-0"></div>
@@ -125,7 +134,7 @@
           <div class="text-[10px] text-black/70 uppercase mt-0.5 flex items-center gap-2">
             <span id="currentDateLabel">--/--/----</span>
             <span>|</span>
-            <span id="syncIndicator" class="uppercase">SHEETS: LOCAL</span>
+            <span id="syncIndicator" class="uppercase">SHEETS: CONECTADO</span>
           </div>
         </div>
       </div>
@@ -143,6 +152,14 @@
           class="ab-btn flex-1 lg:flex-none px-2.5 py-1.5 text-[10px] uppercase tracking-wider">
           03 HISTORIAL
         </button>
+        <button id="tabBtnFavoritos" type="button" onclick="switchView('favoritos')"
+          class="ab-btn flex-1 lg:flex-none px-2.5 py-1.5 text-[10px] uppercase tracking-wider">
+          04 PERFILES
+        </button>
+        <button id="tabBtnHorno" type="button" onclick="switchView('horno')"
+          class="ab-btn flex-1 lg:flex-none px-2.5 py-1.5 text-[10px] uppercase tracking-wider">
+          05 HORNO
+        </button>
         <button id="tabBtnConfig" type="button" onclick="switchView('config')"
           class="ab-btn flex-1 lg:flex-none px-2.5 py-1.5 text-[10px] uppercase tracking-wider">
           CONFIG
@@ -156,85 +173,90 @@
     </div>
   </header>
 
-  <!-- ==================== MAIN CONTENT ==================== -->
+  <!-- ==================== MAIN ==================== -->
   <main class="flex-1 w-full max-w-7xl mx-auto p-2 sm:p-3 space-y-3 pb-10">
 
     <!-- ==================== TAB 1: SESIÓN ==================== -->
     <section id="viewSession" class="space-y-3">
 
-      <!-- Barra de favoritos para repetir un perfil top -->
-      <div class="ab-panel flex flex-wrap items-center gap-2">
-        <span class="text-[10px] uppercase font-bold">★ FAVORITOS:</span>
-        <select id="favSelect" class="ab-input uppercase flex-1 min-w-[180px] text-[10px]"></select>
-        <button type="button" onclick="loadSelectedFavorite()" class="ab-btn px-3 py-1.5 text-[10px] uppercase">
-          CARGAR PERFIL
-        </button>
+      <!-- Barra de Perfiles -->
+      <div class="ab-panel flex flex-wrap items-center justify-between gap-2">
+        <div class="text-[10px] uppercase font-bold">
+          PERFILES (SOLO MÁQUINA):
+        </div>
+        <div class="flex items-center gap-1.5 flex-1 sm:flex-none sm:w-80">
+          <select id="favoritesSelect" onchange="loadProfileFromSelect()" class="ab-input py-1 px-2 text-[10px] uppercase">
+            <option value="">CARGAR PERFIL...</option>
+          </select>
+          <button type="button" onclick="switchView('favoritos')" class="ab-btn px-2 py-1 text-[10px] uppercase shrink-0">
+            GESTIONAR
+          </button>
+        </div>
       </div>
 
-      <!-- 01 // IDENTIFICACIÓN DE LA SESIÓN -->
+      <!-- 01 // IDENTIFICACIÓN -->
       <div class="ab-panel space-y-2">
-        <div class="flex items-center justify-between border-b border-black pb-1">
-          <div class="text-[11px] uppercase tracking-wider font-medium">
-            01 // IDENTIFICACIÓN DE LA SESIÓN
-          </div>
-          <span id="sessionIdPreview" class="text-[10px] font-bold bg-white border border-black px-2 py-0.5">SES-001</span>
+        <div class="text-[11px] uppercase tracking-wider font-medium border-b border-black pb-1">
+          01 // IDENTIFICACIÓN DE SESIÓN
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
           <div>
-            <label for="inFecha" class="block text-[10px] uppercase mb-1">FECHA *</label>
+            <label for="inFecha" class="block text-[10px] uppercase mb-1">FECHA</label>
             <input id="inFecha" type="date" class="ab-input">
           </div>
           <div>
-            <label for="inOperador" class="block text-[10px] uppercase mb-1">OPERADOR *</label>
+            <label for="inOperador" class="block text-[10px] uppercase mb-1">OPERADOR</label>
             <select id="inOperador" class="ab-input uppercase">
               <option value="IZ">IZ</option>
               <option value="PL">PL</option>
               <option value="OS">OS</option>
             </select>
           </div>
-          <div>
+          <div class="col-span-2 sm:col-span-1">
             <label for="inProyecto" class="block text-[10px] uppercase mb-1">PROYECTO *</label>
-            <input id="inProyecto" type="text" placeholder="EJ: MODULOS" class="ab-input uppercase">
+            <input id="inProyecto" type="text" placeholder="EJ: MODULOS F" class="ab-input uppercase">
           </div>
           <div>
-            <label for="inPrograma" class="block text-[10px] uppercase mb-1">PROGRAMA / MOTIVO</label>
-            <input id="inPrograma" type="text" placeholder="EJ: P01_FONDO" class="ab-input uppercase">
+            <label for="inPrograma" class="block text-[10px] uppercase mb-1">PROGRAMA ARCHIVO</label>
+            <input id="inPrograma" type="text" placeholder="EJ: LINEA_01.NC" class="ab-input uppercase">
           </div>
           <div>
             <label for="inProgramaHorno" class="block text-[10px] uppercase mb-1">PROGRAMA HORNO</label>
-            <input id="inProgramaHorno" type="text" placeholder="EJ: H-980C" class="ab-input uppercase">
+            <select id="inProgramaHorno" class="ab-input uppercase">
+              <option value="">SIN PERFIL DE HORNO</option>
+            </select>
           </div>
         </div>
       </div>
 
-      <!-- 02 // COMPRESOR & PISTOLA (compacto en una sola fila) -->
+      <!-- 02 // COMPRESOR & PISTOLA (compacto) -->
       <div class="ab-panel space-y-2">
         <div class="text-[11px] uppercase tracking-wider font-medium border-b border-black pb-1">
-          02 // COMPRESOR &amp; PISTOLA
+          02 // COMPRESOR & PISTOLA
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
           <div>
-            <label for="inPresionGeneral" class="block text-[10px] uppercase mb-1">COMPRESOR (BAR)</label>
-            <input id="inPresionGeneral" type="number" inputmode="decimal" step="0.1" placeholder="2.5" class="ab-input">
+            <label for="inPresionGeneral" class="block text-[10px] uppercase mb-1">PRESIÓN GRAL (BAR)</label>
+            <input id="inPresionGeneral" type="number" inputmode="decimal" step="0.1" placeholder="3.0" class="ab-input">
           </div>
           <div>
             <label for="inPistola" class="block text-[10px] uppercase mb-1">PISTOLA</label>
             <select id="inPistola" class="ab-input uppercase">
-              <option value="P1 (LINEA)">P1 (LINEA)</option>
-              <option value="P2 (ABANICO)">P2 (ABANICO)</option>
+              <option value="P1">P1</option>
+              <option value="P2">P2</option>
             </select>
           </div>
           <div>
             <label for="inBoquilla" class="block text-[10px] uppercase mb-1">BOQUILLA (MM)</label>
-            <input id="inBoquilla" type="text" inputmode="decimal" placeholder="1.2" class="ab-input">
+            <input id="inBoquilla" type="number" inputmode="decimal" step="0.1" placeholder="1.8" class="ab-input">
           </div>
           <div>
             <label for="inCaudalAguja" class="block text-[10px] uppercase mb-1">CAUDAL AGUJA</label>
-            <input id="inCaudalAguja" type="text" placeholder="EJ: 3.5" class="ab-input">
+            <input id="inCaudalAguja" type="text" placeholder="3" class="ab-input uppercase">
           </div>
           <div>
             <label for="inPalmito" class="block text-[10px] uppercase mb-1">PALMITO</label>
-            <input id="inPalmito" type="text" placeholder="EJ: ABIERTO / 2" class="ab-input uppercase">
+            <input id="inPalmito" type="text" placeholder="-" class="ab-input uppercase">
           </div>
         </div>
       </div>
@@ -244,7 +266,7 @@
         <div class="text-[11px] uppercase tracking-wider font-medium border-b border-black pb-1">
           03 // BOMBA
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-start">
           <div>
             <label for="inBomba" class="block text-[10px] uppercase mb-1">BOMBA</label>
             <select id="inBomba" class="ab-input uppercase">
@@ -254,17 +276,18 @@
           </div>
           <div>
             <label for="inReguladorPresion" class="block text-[10px] uppercase mb-1">REGULADOR PRESIÓN</label>
-            <input id="inReguladorPresion" type="text" inputmode="decimal" placeholder="EJ: 1.8" class="ab-input">
+            <input id="inReguladorPresion" type="number" inputmode="decimal" step="0.1" placeholder="1.8" class="ab-input">
+            <div class="text-[9px] text-black/70 leading-tight mt-0.5">siempre tomar dato cuando retorno esta cerrado</div>
           </div>
           <div>
-            <label class="block text-[10px] uppercase mb-1">LLAVE DE PASO (ESCALA 1–4)</label>
-            <input id="inLlavePaso" type="hidden" value="4">
+            <label class="block text-[10px] uppercase mb-1">LLAVE DE PASO (1-4)</label>
             <div class="grid grid-cols-4 gap-1">
-              <button type="button" id="llaveBtn1" onclick="setLlavePaso('1')" class="ab-btn py-1.5 text-[11px]">1</button>
-              <button type="button" id="llaveBtn2" onclick="setLlavePaso('2')" class="ab-btn py-1.5 text-[11px]">2</button>
-              <button type="button" id="llaveBtn3" onclick="setLlavePaso('3')" class="ab-btn py-1.5 text-[11px]">3</button>
-              <button type="button" id="llaveBtn4" onclick="setLlavePaso('4')" class="ab-btn ab-btn-active py-1.5 text-[11px]">4</button>
+              <button type="button" data-llave="1" onclick="setLlavePaso('1')" class="llave-btn ab-btn py-1.5 text-[11px]">1</button>
+              <button type="button" data-llave="2" onclick="setLlavePaso('2')" class="llave-btn ab-btn py-1.5 text-[11px]">2</button>
+              <button type="button" data-llave="3" onclick="setLlavePaso('3')" class="llave-btn ab-btn py-1.5 text-[11px]">3</button>
+              <button type="button" data-llave="4" onclick="setLlavePaso('4')" class="llave-btn ab-btn py-1.5 text-[11px]">4</button>
             </div>
+            <input id="inLlavePaso" type="hidden" value="4">
           </div>
           <div>
             <label for="inRetorno" class="block text-[10px] uppercase mb-1">RETORNO</label>
@@ -286,54 +309,50 @@
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label for="inAlturaZ" class="block text-[10px] uppercase mb-1">ALTURA MM (Z)</label>
-            <input id="inAlturaZ" type="number" inputmode="decimal" step="0.5" placeholder="120" class="ab-input">
+            <input id="inAlturaZ" type="number" inputmode="decimal" step="0.5" placeholder="70" class="ab-input">
           </div>
           <div>
             <label for="inVelocidadF" class="block text-[10px] uppercase mb-1">VELOCIDAD CNC (F)</label>
-            <input id="inVelocidadF" type="number" inputmode="decimal" step="50" placeholder="2500" class="ab-input">
+            <input id="inVelocidadF" type="number" inputmode="decimal" step="10" placeholder="1200" class="ab-input">
           </div>
           <div>
             <label for="inSpacing" class="block text-[10px] uppercase mb-1">SPACING (MM)</label>
-            <input id="inSpacing" type="number" inputmode="decimal" step="0.5" placeholder="12" class="ab-input">
+            <input id="inSpacing" type="number" inputmode="decimal" step="0.5" placeholder="4" class="ab-input">
           </div>
         </div>
-        <div class="pt-1 border-t border-black/30">
-          <div class="text-[9px] uppercase text-black/70 mb-1">DELAYS (SEGUNDOS)</div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-            <div>
-              <label for="inPreDelayIni" class="block text-[9px] uppercase mb-0.5">PRE DELAY INICIAL (S)</label>
-              <input id="inPreDelayIni" type="number" inputmode="decimal" step="0.05" placeholder="0.0" class="ab-input py-1 px-1.5 text-[10px]">
-            </div>
-            <div>
-              <label for="inPostDelayIni" class="block text-[9px] uppercase mb-0.5">POST DELAY INICIAL (S)</label>
-              <input id="inPostDelayIni" type="number" inputmode="decimal" step="0.05" placeholder="0.0" class="ab-input py-1 px-1.5 text-[10px]">
-            </div>
-            <div>
-              <label for="inPreDelayFin" class="block text-[9px] uppercase mb-0.5">PRE DELAY FINAL (S)</label>
-              <input id="inPreDelayFin" type="number" inputmode="decimal" step="0.05" placeholder="0.0" class="ab-input py-1 px-1.5 text-[10px]">
-            </div>
-            <div>
-              <label for="inPostDelayFin" class="block text-[9px] uppercase mb-0.5">POST DELAY FINAL (S)</label>
-              <input id="inPostDelayFin" type="number" inputmode="decimal" step="0.05" placeholder="0.0" class="ab-input py-1 px-1.5 text-[10px]">
-            </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-black/20">
+          <div>
+            <label for="inPreDelayIni" class="block text-[9px] uppercase mb-0.5 text-black/80">PRE DELAY INI (S)</label>
+            <input id="inPreDelayIni" type="number" inputmode="decimal" step="0.05" placeholder="0" class="ab-input py-1 text-[10px]">
+          </div>
+          <div>
+            <label for="inPostDelayIni" class="block text-[9px] uppercase mb-0.5 text-black/80">POST DELAY INI (S)</label>
+            <input id="inPostDelayIni" type="number" inputmode="decimal" step="0.05" placeholder="0" class="ab-input py-1 text-[10px]">
+          </div>
+          <div>
+            <label for="inPreDelayFin" class="block text-[9px] uppercase mb-0.5 text-black/80">PRE DELAY FIN (S)</label>
+            <input id="inPreDelayFin" type="number" inputmode="decimal" step="0.05" placeholder="0" class="ab-input py-1 text-[10px]">
+          </div>
+          <div>
+            <label for="inPostDelayFin" class="block text-[9px] uppercase mb-0.5 text-black/80">POST DELAY FIN (S)</label>
+            <input id="inPostDelayFin" type="number" inputmode="decimal" step="0.05" placeholder="0" class="ab-input py-1 text-[10px]">
           </div>
         </div>
       </div>
 
-      <!-- 05 // ESMALTE (sin Tipo, con selector HEX del inventario) -->
+      <!-- 05 // ESMALTE -->
       <div class="ab-panel space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-1">
-          <div class="text-[11px] uppercase tracking-wider font-medium">
-            05 // ESMALTE
-          </div>
-          <span class="text-[9px] uppercase text-black/70">COLORES CON HEX DEL INVENTARIO</span>
+        <div class="text-[11px] uppercase tracking-wider font-medium border-b border-black pb-1">
+          05 // ESMALTE
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
-          <div class="sm:col-span-2">
-            <label for="inEsmalteColor" class="block text-[10px] uppercase mb-1">COLOR (REF / NOMBRE)</label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label for="inEsmalteColor" class="block text-[10px] uppercase mb-1">COLOR (CON HEX)</label>
             <div class="flex items-center gap-1.5">
-              <span id="inColorSwatch" class="w-8 h-[31px] border border-black shrink-0 inline-block" style="background-color:#FFFFFF"></span>
-              <select id="inEsmalteColor" onchange="onColorSelectChange()" class="ab-input uppercase flex-1"></select>
+              <span id="inEsmalteSwatch" class="w-7 h-[31px] border border-black shrink-0 bg-white"></span>
+              <select id="inEsmalteColor" onchange="onColorSelectChange()" class="ab-input uppercase">
+                <option value="">SELECCIONAR COLOR...</option>
+              </select>
             </div>
           </div>
           <div>
@@ -347,166 +366,107 @@
         </div>
       </div>
 
-      <!-- 06 // RESULTADO Y NOTAS -->
-      <div class="ab-panel space-y-2">
-        <div class="text-[11px] uppercase tracking-wider font-medium border-b border-black pb-1">
-          06 // RESULTADO Y OBSERVACIONES TÉCNICAS
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <div>
-            <label for="inEstado" class="block text-[10px] uppercase mb-1">RESULTADO</label>
-            <select id="inEstado" class="ab-input uppercase">
-              <option value="OK">OK — CORRECTO</option>
-              <option value="AJUSTAR">AJUSTAR</option>
-              <option value="PRUEBA">PRUEBA / TEST</option>
-            </select>
-          </div>
-          <div class="sm:col-span-3">
-            <label for="inNotas" class="block text-[10px] uppercase mb-1">NOTAS TÉCNICAS</label>
-            <input id="inNotas" type="text" placeholder="Ej: Buena cobertura, sin goteos, repetir parámetro..." class="ab-input">
-          </div>
-        </div>
+      <!-- NOTAS -->
+      <div class="ab-panel space-y-1.5">
+        <label for="inNotas" class="block text-[10px] uppercase font-medium">NOTAS TÉCNICAS</label>
+        <textarea id="inNotas" rows="2" placeholder="Observaciones de aplicación, acabado, pruebas..." class="ab-input text-[11px] resize-y"></textarea>
       </div>
 
       <button type="button" onclick="saveSession()"
-        class="ab-btn-accent w-full py-4 text-[13px] tracking-widest uppercase font-bold">
+        class="ab-btn-accent w-full py-3.5 text-[12px] tracking-widest uppercase font-bold">
         GUARDAR SESIÓN
       </button>
     </section>
 
-    <!-- ==================== TAB 2: FICHA INDIVIDUAL ==================== -->
+    <!-- ==================== TAB 2: FICHA ==================== -->
     <section id="viewFiche" class="hidden space-y-3">
-      <div class="ab-panel flex flex-wrap items-center justify-between gap-2 no-print">
-        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-          <button type="button" onclick="stepFiche(-1)" class="ab-btn px-3 py-1.5 text-[10px] uppercase">◀ ANT.</button>
-          <select id="ficheSelect" onchange="renderFiche()" class="ab-input uppercase flex-1 min-w-[200px]"></select>
-          <button type="button" onclick="stepFiche(1)" class="ab-btn px-3 py-1.5 text-[10px] uppercase">SIG. ▶</button>
-        </div>
-        <div class="flex flex-wrap items-center gap-1">
-          <button type="button" onclick="toggleFavoriteCurrentFiche()" id="btnFicheFav" class="ab-btn px-3 py-1.5 text-[10px] uppercase">
-            ★ FAVORITO
-          </button>
-          <button type="button" onclick="duplicateCurrentFicheToForm()" class="ab-btn px-3 py-1.5 text-[10px] uppercase">
-            CARGAR EN SESIÓN
-          </button>
-          <button type="button" onclick="copyFicheText()" class="ab-btn px-3 py-1.5 text-[10px] uppercase">
-            COPIAR
-          </button>
-          <button type="button" onclick="window.print()" class="ab-btn-accent px-3 py-1.5 text-[10px] uppercase font-bold">
-            IMPRIMIR
-          </button>
-        </div>
+      <div class="ab-panel flex flex-wrap items-center gap-1.5 no-print">
+        <button type="button" onclick="moveFiche(-1)" class="ab-btn px-2.5 py-1.5 text-[10px] uppercase">◀ ANT.</button>
+        <select id="ficheSelect" onchange="onFicheSelectChange()" class="ab-input py-1.5 text-[10px] uppercase flex-1 min-w-[180px]"></select>
+        <button type="button" onclick="moveFiche(1)" class="ab-btn px-2.5 py-1.5 text-[10px] uppercase">SIG. ▶</button>
+        <button id="ficheFavBtn" type="button" onclick="toggleFavoriteCurrentFiche()" class="ab-btn px-2.5 py-1.5 text-[10px] uppercase">★ FAVORITO</button>
+        <button type="button" onclick="saveProfileFromCurrentFiche()" class="ab-btn px-2.5 py-1.5 text-[10px] uppercase">+ PERFIL</button>
+        <button type="button" onclick="loadCurrentFicheToSession()" class="ab-btn px-2.5 py-1.5 text-[10px] uppercase">CARGAR EN SESIÓN</button>
+        <button type="button" onclick="copyCurrentFiche()" class="ab-btn px-2.5 py-1.5 text-[10px] uppercase">COPIAR</button>
+        <button type="button" onclick="window.print()" class="ab-btn-accent px-2.5 py-1.5 text-[10px] uppercase font-bold">IMPRIMIR</button>
       </div>
 
-      <div id="ficheEmpty" class="ab-panel bg-white py-10 text-center uppercase text-black/60">
-        NO HAY SESIONES REGISTRADAS TODAVÍA.
-      </div>
-
-      <div id="ficheCard" class="hidden bg-white border border-black p-4 space-y-3">
-        <div class="flex flex-wrap items-start justify-between gap-2 border-b-2 border-black pb-2">
+      <div id="ficheCard" class="ab-panel bg-white space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-black pb-2">
           <div>
             <div class="flex items-center gap-2">
-              <span id="fId" class="bg-abAccent border border-black px-2 py-0.5 text-[12px] font-bold">SES-001</span>
-              <span id="fProyecto" class="text-[16px] font-bold uppercase">—</span>
+              <span id="fId" class="bg-abAccent border border-black px-2 py-0.5 text-[11px] font-bold uppercase">SES-000</span>
+              <h2 id="fProyecto" class="text-[16px] font-bold uppercase">—</h2>
             </div>
-            <div class="text-[10px] uppercase text-black/70 mt-1">
-              FECHA: <b id="fFecha">—</b> | OP: <b id="fOperador">—</b> | PROGRAMA: <b id="fPrograma">—</b> | HORNO: <b id="fProgramaHorno">—</b>
+            <div class="text-[10px] text-black/70 uppercase mt-1">
+              FECHA: <b id="fFecha">—</b> | OP: <b id="fOperador">—</b> | ARCHIVO: <b id="fPrograma">—</b> | HORNO: <b id="fHorno">—</b>
             </div>
           </div>
-          <span id="fEstado" class="px-2 py-1 border border-black bg-abPanel text-[10px] font-bold uppercase">OK</span>
+          <span id="fFavBadge" class="hidden bg-abAccent border border-black px-2 py-0.5 text-[10px] font-bold uppercase">★ FAVORITO</span>
         </div>
 
-        <!-- COMPRESOR & PISTOLA -->
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          <div class="border border-black p-2 bg-abBg">
-            <div class="text-[9px] uppercase text-black/60">COMPRESOR</div>
-            <div id="fPresionGeneral" class="text-[14px] font-bold mt-0.5">—</div>
-          </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">PISTOLA</div>
-            <div id="fPistola" class="text-[14px] font-bold mt-0.5 uppercase">—</div>
-          </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">BOQUILLA</div>
-            <div id="fBoquilla" class="text-[14px] font-bold mt-0.5">—</div>
-          </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">CAUDAL AGUJA</div>
-            <div id="fCaudalAguja" class="text-[14px] font-bold mt-0.5">—</div>
-          </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">PALMITO</div>
-            <div id="fPalmito" class="text-[14px] font-bold mt-0.5 uppercase">—</div>
-          </div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">COMPRESOR</div><div id="fPresionGeneral" class="text-[14px] font-bold">—</div></div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">PISTOLA</div><div id="fPistola" class="text-[14px] font-bold">—</div></div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">BOQUILLA</div><div id="fBoquilla" class="text-[14px] font-bold">—</div></div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">CAUDAL AGUJA</div><div id="fCaudalAguja" class="text-[14px] font-bold">—</div></div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">PALMITO</div><div id="fPalmito" class="text-[14px] font-bold">—</div></div>
         </div>
 
-        <!-- BOMBA -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">BOMBA</div>
-            <div id="fBomba" class="text-[14px] font-bold mt-0.5">—</div>
-          </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">REGULADOR PRESIÓN</div>
-            <div id="fReguladorPresion" class="text-[14px] font-bold mt-0.5">—</div>
-          </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">LLAVE DE PASO</div>
-            <div id="fLlavePaso" class="text-[14px] font-bold mt-0.5">—</div>
-          </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">RETORNO</div>
-            <div id="fRetorno" class="text-[14px] font-bold mt-0.5 uppercase">—</div>
-          </div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">BOMBA</div><div id="fBomba" class="text-[14px] font-bold">—</div></div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">REGULADOR PRESIÓN</div><div id="fReguladorPresion" class="text-[14px] font-bold">—</div></div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">LLAVE DE PASO</div><div id="fLlavePaso" class="text-[14px] font-bold">—</div></div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">RETORNO</div><div id="fRetorno" class="text-[14px] font-bold">—</div></div>
         </div>
 
-        <!-- CNC -->
-        <div class="border border-black p-2 space-y-2 bg-abBg">
+        <div class="ab-subpanel bg-abBg space-y-2">
           <div class="grid grid-cols-3 gap-2">
-            <div>
-              <div class="text-[9px] uppercase text-black/60">ALTURA Z (MM)</div>
-              <div id="fAlturaZ" class="text-[14px] font-bold">—</div>
-            </div>
-            <div>
-              <div class="text-[9px] uppercase text-black/60">VELOCIDAD (F)</div>
-              <div id="fVelocidadF" class="text-[14px] font-bold">—</div>
-            </div>
-            <div>
-              <div class="text-[9px] uppercase text-black/60">SPACING (MM)</div>
-              <div id="fSpacing" class="text-[14px] font-bold">—</div>
-            </div>
+            <div><div class="text-[9px] text-black/60 uppercase">ALTURA Z (MM)</div><div id="fAlturaZ" class="text-[14px] font-bold">—</div></div>
+            <div><div class="text-[9px] text-black/60 uppercase">VELOCIDAD (F)</div><div id="fVelocidadF" class="text-[14px] font-bold">—</div></div>
+            <div><div class="text-[9px] text-black/60 uppercase">SPACING (MM)</div><div id="fSpacing" class="text-[14px] font-bold">—</div></div>
           </div>
-          <div class="border-t border-black/30 pt-1 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
-            <div>PRE INI: <b id="fPreDelayIni">—</b> s</div>
-            <div>POST INI: <b id="fPostDelayIni">—</b> s</div>
-            <div>PRE FIN: <b id="fPreDelayFin">—</b> s</div>
-            <div>POST FIN: <b id="fPostDelayFin">—</b> s</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 border-t border-black/20 pt-1.5 text-[10px] uppercase">
+            <span>PRE INI: <b id="fPreDelayIni">—</b> s</span>
+            <span>POST INI: <b id="fPostDelayIni">—</b> s</span>
+            <span>PRE FIN: <b id="fPreDelayFin">—</b> s</span>
+            <span>POST FIN: <b id="fPostDelayFin">—</b> s</span>
           </div>
         </div>
 
-        <!-- ESMALTE (sin Tipo, con swatch HEX) -->
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <div class="border border-black p-2 sm:col-span-2 flex items-center gap-2">
-            <span id="fColorSwatch" class="w-8 h-8 border border-black shrink-0 inline-block" style="background-color:#FFFFFF"></span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="ab-subpanel bg-abBg flex items-center gap-2">
+            <span id="fColorSwatch" class="w-7 h-7 border border-black shrink-0 bg-white"></span>
             <div class="min-w-0">
-              <div class="text-[9px] uppercase text-black/60">COLOR</div>
-              <div id="fEsmalteColor" class="text-[14px] font-bold uppercase mt-0.5 truncate">—</div>
+              <div class="text-[9px] text-black/60 uppercase">COLOR</div>
+              <div id="fColor" class="text-[12px] font-bold truncate">—</div>
             </div>
           </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">CAPAS</div>
-            <div id="fCapas" class="text-[14px] font-bold mt-0.5">—</div>
-          </div>
-          <div class="border border-black p-2">
-            <div class="text-[9px] uppercase text-black/60">VISCOSIDAD</div>
-            <div id="fViscosidad" class="text-[14px] font-bold mt-0.5">—</div>
-          </div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">CAPAS</div><div id="fCapas" class="text-[14px] font-bold">—</div></div>
+          <div class="ab-subpanel bg-abBg"><div class="text-[9px] text-black/60 uppercase">VISCOSIDAD</div><div id="fViscosidad" class="text-[14px] font-bold">—</div></div>
         </div>
 
-        <div class="border border-black p-2 bg-white">
-          <div class="text-[9px] uppercase text-black/60">NOTAS TÉCNICAS</div>
+        <div class="ab-subpanel bg-abBg">
+          <div class="text-[9px] text-black/60 uppercase">NOTAS TÉCNICAS</div>
           <div id="fNotas" class="text-[11px] mt-0.5">—</div>
         </div>
+
+        <!-- Galería de Fotos -->
+        <div class="ab-subpanel bg-abBg space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[9px] text-black/60 uppercase font-bold">FOTOS DEL AZULEJO</div>
+            <div class="flex items-center gap-1 no-print">
+              <button type="button" onclick="triggerCameraForCurrentFiche()" class="ab-btn px-2 py-1 text-[10px] uppercase">CÁMARA</button>
+              <button type="button" onclick="triggerPhotoForCurrentFiche()" class="ab-btn px-2 py-1 text-[10px] uppercase">+ FOTO</button>
+            </div>
+          </div>
+          <div id="fPhotosGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          <div id="fPhotosEmpty" class="text-[10px] text-black/60 uppercase py-2">SIN FOTOS ADJUNTAS.</div>
+        </div>
+      </div>
+
+      <div id="ficheEmpty" class="hidden ab-panel bg-white py-8 text-center uppercase text-black/60">
+        NO HAY SESIONES REGISTRADAS TODAVÍA.
       </div>
     </section>
 
@@ -515,30 +475,30 @@
       <div class="ab-panel space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2">
           <div class="text-[11px] uppercase tracking-wider font-medium">
-            HISTORIAL DE SESIONES [<span id="histCount">0</span>]
+            HISTORIAL DE SESIONES
           </div>
           <div class="flex flex-wrap items-center gap-1">
-            <input id="histSearch" type="text" placeholder="BUSCAR..." oninput="renderHistorial()" class="ab-input text-[10px] py-1 px-2 w-44 uppercase">
-            <button type="button" onclick="exportCSV()" class="ab-btn-accent px-3 py-1.5 text-[10px] uppercase font-bold">
-              EXPORTAR CSV
-            </button>
+            <input id="histSearch" type="text" placeholder="BUSCAR PROYECTO O COLOR..." oninput="renderHistorial()" class="ab-input py-1 px-2 text-[10px] w-48 uppercase">
+            <button type="button" onclick="exportCSV()" class="ab-btn-accent px-3 py-1.5 text-[10px] uppercase font-bold">EXPORTAR CSV</button>
           </div>
         </div>
 
         <div class="hidden md:block overflow-x-auto border border-black bg-white">
-          <table class="w-full text-left border-collapse min-w-[820px] text-[10px]">
+          <table class="w-full text-left border-collapse min-w-[920px] text-[10px]">
             <thead>
               <tr class="bg-abPanel border-b border-black uppercase">
-                <th class="p-2 border-r border-black/30">ID</th>
                 <th class="p-2 border-r border-black/30">FECHA</th>
-                <th class="p-2 border-r border-black/30">OP</th>
                 <th class="p-2 border-r border-black/30">PROYECTO</th>
+                <th class="p-2 border-r border-black/30 text-center">COMP.</th>
+                <th class="p-2 border-r border-black/30 text-center">BOMBA</th>
+                <th class="p-2 border-r border-black/30 text-center">PIST.</th>
+                <th class="p-2 border-r border-black/30 text-center">CAPAS</th>
+                <th class="p-2 border-r border-black/30 text-center">AGUJA</th>
                 <th class="p-2 border-r border-black/30">COLOR</th>
-                <th class="p-2 border-r border-black/30">PISTOLA</th>
-                <th class="p-2 border-r border-black/30">COMP.</th>
-                <th class="p-2 border-r border-black/30">Z / F</th>
-                <th class="p-2 border-r border-black/30">ESTADO</th>
-                <th class="p-2 text-center w-32">ACCIONES</th>
+                <th class="p-2 border-r border-black/30 text-center">FOTOS</th>
+                <th class="p-2 border-r border-black/30 text-center w-10">★</th>
+                <th class="p-2 border-r border-black/30 text-center w-12">+P</th>
+                <th class="p-2 text-center w-20">ACCIÓN</th>
               </tr>
             </thead>
             <tbody id="histTableBody" class="divide-y divide-black/20"></tbody>
@@ -551,25 +511,133 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: CONFIG ==================== -->
+    <!-- ==================== TAB 4: PERFILES ==================== -->
+    <section id="viewFavoritos" class="hidden space-y-3">
+      <div class="ab-panel space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2">
+          <div class="text-[11px] uppercase tracking-wider font-medium">
+            04 // PERFILES GENERALES DE MÁQUINA
+          </div>
+          <span class="text-[9px] uppercase text-black/70">RENOMBRA Y CARGA SOLO PARÁMETROS TÉCNICOS EN 01 SESIÓN</span>
+        </div>
+        <div id="favoritosList" class="space-y-2"></div>
+        <div id="favoritosEmpty" class="hidden border border-black bg-white py-8 text-center uppercase text-black/60">
+          NO HAY PERFILES TODAVÍA. CRÉALOS CON <b>+ PERFIL</b> EN 03 HISTORIAL O 02 FICHA.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: HORNO ==================== -->
+    <section id="viewHorno" class="hidden space-y-3">
+      <div class="ab-panel space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2">
+          <div class="text-[11px] uppercase tracking-wider font-medium">
+            05 // PROGRAMA Y CONTROL DE HORNO
+          </div>
+          <span class="text-[9px] uppercase text-black/70">GUARDA PERFILES PARA SELECCIONARLOS EN 01 SESIÓN</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div class="col-span-2 sm:col-span-1">
+            <label for="hornoNombre" class="block text-[10px] uppercase mb-1">NOMBRE PROGRAMA *</label>
+            <input id="hornoNombre" type="text" placeholder="EJ: H-980C BIZCOCHO" class="ab-input uppercase">
+          </div>
+          <div>
+            <label for="hornoFecha" class="block text-[10px] uppercase mb-1">FECHA</label>
+            <input id="hornoFecha" type="date" class="ab-input">
+          </div>
+          <div>
+            <label for="hornoHoraActiva" class="block text-[10px] uppercase mb-1">HORA ACTIVACIÓN</label>
+            <input id="hornoHoraActiva" type="time" class="ab-input">
+          </div>
+          <div>
+            <label for="hornoTemporizador" class="block text-[10px] uppercase mb-1">TEMPORIZADOR (PRE)</label>
+            <input id="hornoTemporizador" type="text" placeholder="EJ: 02:30 / 150M" class="ab-input uppercase">
+          </div>
+          <div>
+            <label for="hornoHoraArranque" class="block text-[10px] uppercase mb-1">HORA ARRANQUE</label>
+            <input id="hornoHoraArranque" type="time" class="ab-input">
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between border-b border-black/30 pb-1">
+            <div class="text-[10px] uppercase font-bold">PASOS DE COCCIÓN</div>
+            <button type="button" onclick="addHornoStepRow()" class="ab-btn px-2.5 py-1 text-[10px] uppercase font-bold">
+              + AÑADIR PASO
+            </button>
+          </div>
+          <div class="overflow-x-auto border border-black bg-white">
+            <table class="w-full text-left border-collapse min-w-[520px] text-[10px]">
+              <thead>
+                <tr class="bg-abPanel border-b border-black uppercase">
+                  <th class="p-1.5 border-r border-black/30 w-16 text-center">PASO</th>
+                  <th class="p-1.5 border-r border-black/30">RAMPA / MANTENIMIENTO (MIN)</th>
+                  <th class="p-1.5 border-r border-black/30">TEMPERATURA (PROGRAMA) (°C)</th>
+                  <th class="p-1.5 border-r border-black/30">TEMP. REAL ESTIMADA (°C)</th>
+                  <th class="p-1.5 w-10 text-center">DEL</th>
+                </tr>
+              </thead>
+              <tbody id="hornoStepsBody" class="divide-y divide-black/20"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-black/30">
+          <div>
+            <label for="hornoConos" class="block text-[10px] uppercase mb-1">ESTADO DE LOS CONOS ORTON</label>
+            <input id="hornoConos" type="text" placeholder="EJ: CONO 06 DOBLADO 90°" class="ab-input uppercase">
+          </div>
+          <div>
+            <label for="hornoTempMaxReal" class="block text-[10px] uppercase mb-1">TEMP. REAL MAX ESTIMADA (°C)</label>
+            <input id="hornoTempMaxReal" type="number" inputmode="decimal" step="1" placeholder="995" class="ab-input">
+          </div>
+          <div>
+            <label for="hornoTempTaller" class="block text-[10px] uppercase mb-1">TEMPERATURA EN EL TALLER (°C)</label>
+            <input id="hornoTempTaller" type="number" inputmode="decimal" step="0.5" placeholder="22" class="ab-input">
+          </div>
+        </div>
+
+        <div>
+          <label for="hornoNotas" class="block text-[10px] uppercase mb-1">NOTA / OBSERVACIONES SOBRE CÓMO SALIERON LOS AZULEJOS</label>
+          <textarea id="hornoNotas" rows="2" placeholder="Ej: Brillo uniforme, sin cráteres, buena maduración..." class="ab-input text-[11px] resize-y"></textarea>
+        </div>
+
+        <button type="button" onclick="saveHornoProfile()"
+          class="ab-btn-accent w-full py-3 text-[12px] tracking-widest uppercase font-bold">
+          GUARDAR PERFIL DE HORNO
+        </button>
+      </div>
+
+      <div class="ab-panel space-y-2">
+        <div class="text-[11px] uppercase tracking-wider font-medium border-b border-black pb-1">
+          PERFILES DE HORNO GUARDADOS
+        </div>
+        <div id="hornoProfilesList" class="space-y-2"></div>
+        <div id="hornoProfilesEmpty" class="hidden border border-black bg-white py-6 text-center uppercase text-black/60">
+          NO HAY PERFILES DE HORNO GUARDADOS TODAVÍA.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: CONFIG ==================== -->
     <section id="viewConfig" class="hidden space-y-3">
       <div class="ab-panel max-w-2xl space-y-3">
         <div class="text-[11px] uppercase tracking-wider font-medium border-b border-black pb-2">
-          CONFIG // SINCRONIZACIÓN CON GOOGLE SHEETS
+          CONFIG // CONEXIÓN GOOGLE SHEETS
         </div>
-        <p class="text-[10px] uppercase leading-relaxed text-black/80">
-          PEGA LA URL <b>/exec</b> DE TU GOOGLE APPS SCRIPT PARA EL SHEET DE PARÁMETROS MÁQUINA. LOS COLORES HEX SE OBTIENEN AUTOMÁTICAMENTE DE TU SHEET DE INVENTARIO.
-        </p>
         <div>
-          <label for="configScriptUrl" class="block text-[10px] uppercase mb-1">URL /EXEC DE APPS SCRIPT (PARÁMETROS)</label>
+          <label for="configScriptUrl" class="block text-[10px] uppercase mb-1">URL /EXEC — PARÁMETROS MÁQUINA</label>
           <input id="configScriptUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="ab-input text-[11px]">
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="saveConfigUrl()" class="ab-btn-accent px-4 py-2 text-[11px] uppercase font-bold">
-            GUARDAR URL
-          </button>
-          <button type="button" onclick="clearConfigUrl()" class="ab-btn px-4 py-2 text-[11px] uppercase">
-            DESCONECTAR
+          <button type="button" onclick="saveConfigUrl()" class="ab-btn-accent px-4 py-2 text-[10px] uppercase font-bold">GUARDAR URL</button>
+          <button type="button" onclick="clearConfigUrl()" class="ab-btn px-4 py-2 text-[10px] uppercase">DESCONECTAR</button>
+        </div>
+        <div class="border-t border-black pt-3 space-y-2">
+          <div class="text-[10px] uppercase font-bold">SINCRONIZAR COLORES HEX (INVENTARIO)</div>
+          <button type="button" onclick="syncColorsFromInventory()" class="ab-btn px-4 py-2 text-[10px] uppercase">
+            ACTUALIZAR COLORES DESDE INVENTARIO
           </button>
         </div>
       </div>
@@ -581,10 +649,11 @@
     const STORAGE_KEYS = {
       sessions: 'lael_machine_sessions_v2',
       favorites: 'lael_machine_favorites_v1',
-      scriptUrl: 'lael_machine_script_url_v2'
+      hornos: 'lael_machine_hornos_v1',
+      scriptUrl: 'lael_machine_script_url_v3'
     };
 
-    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx-wnBfB9gxjVmp03SO-6muAKP0XCQBEQ9eFBoaPjpWWOjwM3HChMMMpcaAmLiK74PAPA/exec';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwAf_JHZkl0XTvv5ieRNtZdfCK2AMLOUEwH5EBGoI2xhK61aBXTi_mX6rSx9gYKaCPPTw/exec';
     const INVENTORY_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby6v7aQJFmENiz1CbLnLQAM9FF_fl-3KN3DieuB8pYiZ4BCH31RWp3yb_xdyakT3pER/exec';
 
     const DEFAULT_COLORS = [
@@ -614,60 +683,97 @@
     let state = {
       sessions: [],
       favorites: [],
+      hornos: [],
       colors: [...DEFAULT_COLORS],
       scriptUrl: '',
       currentFicheIndex: 0
     };
 
+    let activePhotoSessionIndex = -1;
+    let statusTimer = null;
+
     function init() {
       const now = new Date();
-      document.getElementById('currentDateLabel').textContent = now.toLocaleDateString('es-ES', {
-        day: '2-digit', month: '2-digit', year: 'numeric'
-      });
+      document.getElementById('currentDateLabel').textContent = now.toLocaleDateString('es-ES');
       document.getElementById('inFecha').value = now.toISOString().slice(0, 10);
+      document.getElementById('hornoFecha').value = now.toISOString().slice(0, 10);
 
       try { state.sessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.sessions) || '[]'); } catch { state.sessions = []; }
       try { state.favorites = JSON.parse(localStorage.getItem(STORAGE_KEYS.favorites) || '[]'); } catch { state.favorites = []; }
+      try { state.hornos = JSON.parse(localStorage.getItem(STORAGE_KEYS.hornos) || '[]'); } catch { state.hornos = []; }
       try { state.scriptUrl = (localStorage.getItem(STORAGE_KEYS.scriptUrl) || DEFAULT_SCRIPT_URL).trim(); } catch { state.scriptUrl = DEFAULT_SCRIPT_URL; }
       document.getElementById('configScriptUrl').value = state.scriptUrl;
 
       populateColorSelect();
       renderFavoritesSelect();
+      renderHornoSelectInSession();
+      initHornoSteps();
+      renderHornoProfiles();
       setLlavePaso('4');
-      updateSessionIdPreview();
       updateSyncIndicator();
+      renderHistorial();
       renderFicheSelect();
       renderFiche();
-      renderHistorial();
-
-      fetchInventoryColors();
     }
 
-    async function fetchInventoryColors() {
-      try {
-        const res = await fetch(INVENTORY_SCRIPT_URL);
-        const data = await res.json();
-        if (data && Array.isArray(data.colores) && data.colores.length > 0) {
-          state.colors = data.colores.map(c => ({
-            ref: String(c.ref || '').trim(),
-            color: String(c.color || '').trim(),
-            hex: String(c.hex || '#D4D4D4').trim()
-          })).filter(c => c.ref);
-          populateColorSelect();
-        }
-      } catch {
-        // Mantiene DEFAULT_COLORS si no hay conexión
-      }
+    function saveSessionsLocal() { try { localStorage.setItem(STORAGE_KEYS.sessions, JSON.stringify(state.sessions)); } catch {} }
+    function saveFavoritesLocal() { try { localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(state.favorites)); } catch {} }
+    function saveHornosLocal() { try { localStorage.setItem(STORAGE_KEYS.hornos, JSON.stringify(state.hornos)); } catch {} }
+
+    function showStatus(msg, type = 'ok') {
+      const bar = document.getElementById('statusBar');
+      document.getElementById('statusBarText').textContent = msg;
+      bar.className = 'border-t border-black px-3 py-1.5 text-[10px] uppercase flex items-center justify-between';
+      if (type === 'error') bar.classList.add('bg-black', 'text-abAccent');
+      else if (type === 'info') bar.classList.add('bg-white', 'text-black');
+      else bar.classList.add('bg-abAccent', 'text-black');
+      bar.classList.remove('hidden');
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(hideStatus, 3800);
+    }
+    function hideStatus() { document.getElementById('statusBar').classList.add('hidden'); }
+
+    function updateSyncIndicator() {
+      const el = document.getElementById('syncIndicator');
+      el.textContent = state.scriptUrl ? 'SHEETS: CONECTADO' : 'SHEETS: LOCAL';
+    }
+
+    function switchView(view) {
+      const map = {
+        session: ['viewSession', 'tabBtnSession'],
+        fiche: ['viewFiche', 'tabBtnFiche'],
+        historial: ['viewHistorial', 'tabBtnHistorial'],
+        favoritos: ['viewFavoritos', 'tabBtnFavoritos'],
+        horno: ['viewHorno', 'tabBtnHorno'],
+        config: ['viewConfig', 'tabBtnConfig']
+      };
+      Object.keys(map).forEach(k => {
+        const [secId, btnId] = map[k];
+        document.getElementById(secId).classList.toggle('hidden', k !== view);
+        document.getElementById(btnId).classList.toggle('ab-btn-active', k === view);
+      });
+      if (view === 'fiche') { renderFicheSelect(); renderFiche(); }
+      if (view === 'historial') renderHistorial();
+      if (view === 'favoritos') renderFavoritosManager();
+      if (view === 'horno') renderHornoProfiles();
+    }
+
+    function setLlavePaso(val) {
+      const v = String(val || '4');
+      document.getElementById('inLlavePaso').value = v;
+      document.querySelectorAll('.llave-btn').forEach(btn => {
+        btn.classList.toggle('ab-btn-active', btn.dataset.llave === v);
+      });
     }
 
     function populateColorSelect() {
       const sel = document.getElementById('inEsmalteColor');
       const prev = sel.value;
-      sel.innerHTML = '';
+      sel.innerHTML = '<option value="">SELECCIONAR COLOR...</option>';
       state.colors.forEach(c => {
         const opt = document.createElement('option');
-        opt.value = `${c.ref} — ${c.color}`;
-        opt.dataset.hex = c.hex || '#D4D4D4';
+        opt.value = `${c.ref} ${c.color}`;
+        opt.dataset.hex = c.hex || '#FFFFFF';
         opt.textContent = `${c.ref} — ${c.color}`;
         sel.appendChild(opt);
       });
@@ -678,106 +784,32 @@
     function onColorSelectChange() {
       const sel = document.getElementById('inEsmalteColor');
       const opt = sel.options[sel.selectedIndex];
-      const hex = opt ? (opt.dataset.hex || '#D4D4D4') : '#FFFFFF';
-      document.getElementById('inColorSwatch').style.backgroundColor = hex;
+      document.getElementById('inEsmalteSwatch').style.backgroundColor = (opt && opt.dataset.hex) ? opt.dataset.hex : '#FFFFFF';
     }
 
-    function getHexForColorLabel(label) {
-      const str = String(label || '').toLowerCase();
-      const found = state.colors.find(c => str.includes(c.ref.toLowerCase()) || str.includes(c.color.toLowerCase()));
-      return found ? found.hex : '#D4D4D4';
-    }
-
-    function setLlavePaso(val) {
-      document.getElementById('inLlavePaso').value = String(val);
-      ['1', '2', '3', '4'].forEach(n => {
-        const btn = document.getElementById('llaveBtn' + n);
-        if (btn) btn.classList.toggle('ab-btn-active', String(val) === n);
-      });
-    }
-
-    function saveSessionsLocal() {
-      try { localStorage.setItem(STORAGE_KEYS.sessions, JSON.stringify(state.sessions)); } catch {}
-    }
-
-    function saveFavoritesLocal() {
-      try { localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(state.favorites)); } catch {}
-    }
-
-    function updateSessionIdPreview() {
-      const next = String(state.sessions.length + 1).padStart(3, '0');
-      document.getElementById('sessionIdPreview').textContent = `SES-${next}`;
-    }
-
-    function updateSyncIndicator() {
-      const el = document.getElementById('syncIndicator');
-      if (state.scriptUrl) {
-        el.textContent = 'SHEETS: CONECTADO';
-        el.className = 'uppercase font-bold';
-      } else {
-        el.textContent = 'SHEETS: LOCAL';
-        el.className = 'uppercase text-black/60';
-      }
-    }
-
-    let statusTimer = null;
-    function showStatus(msg, type = 'ok') {
-      const bar = document.getElementById('statusBar');
-      document.getElementById('statusBarText').textContent = msg;
-      bar.className = 'border-t border-black px-3 py-1.5 text-[10px] uppercase flex items-center justify-between';
-      if (type === 'error') bar.classList.add('bg-abAccent', 'text-black', 'font-bold');
-      else if (type === 'info') bar.classList.add('bg-black', 'text-white');
-      else bar.classList.add('bg-white', 'text-black');
-      bar.classList.remove('hidden');
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(hideStatus, 4000);
-    }
-
-    function hideStatus() {
-      document.getElementById('statusBar').classList.add('hidden');
-    }
-
-    function switchView(view) {
-      const map = {
-        session: ['viewSession', 'tabBtnSession'],
-        fiche: ['viewFiche', 'tabBtnFiche'],
-        historial: ['viewHistorial', 'tabBtnHistorial'],
-        config: ['viewConfig', 'tabBtnConfig']
-      };
-      Object.keys(map).forEach(k => {
-        const [secId, btnId] = map[k];
-        document.getElementById(secId).classList.toggle('hidden', k !== view);
-        document.getElementById(btnId).classList.toggle('ab-btn-active', k === view);
-      });
-      if (view === 'fiche') { renderFicheSelect(); renderFiche(); }
-      if (view === 'historial') renderHistorial();
-    }
-
-    function renderFavoritesSelect() {
-      const sel = document.getElementById('favSelect');
-      sel.innerHTML = '';
-      if (state.favorites.length === 0) {
-        const opt = document.createElement('option');
-        opt.value = '';
-        opt.textContent = 'SIN PERFILES FAVORITOS AÚN';
-        sel.appendChild(opt);
-        return;
-      }
-      state.favorites.forEach((f, i) => {
-        const opt = document.createElement('option');
-        opt.value = String(i);
-        opt.textContent = `★ ${f.label}`;
-        sel.appendChild(opt);
-      });
-    }
-
-    function collectFormData() {
+    function getSelectedColorObj() {
       const sel = document.getElementById('inEsmalteColor');
       const opt = sel.options[sel.selectedIndex];
       return {
-        proyecto: document.getElementById('inProyecto').value.trim(),
-        programa: document.getElementById('inPrograma').value.trim(),
-        programaHorno: document.getElementById('inProgramaHorno').value.trim(),
+        esmalteColor: sel.value || '',
+        esmalteHex: (opt && opt.dataset.hex) ? opt.dataset.hex : '#FFFFFF'
+      };
+    }
+
+    // ==================== SAVE SESSION ====================
+    async function saveSession() {
+      const proyecto = document.getElementById('inProyecto').value.trim().toUpperCase();
+      if (!proyecto) return showStatus('ERR: INTRODUCE UN PROYECTO.', 'error');
+
+      const { esmalteColor, esmalteHex } = getSelectedColorObj();
+      const nextNum = String(state.sessions.length + 1).padStart(3, '0');
+      const entry = {
+        id: `SES-${nextNum}`,
+        fecha: document.getElementById('inFecha').value || new Date().toISOString().slice(0, 10),
+        operador: document.getElementById('inOperador').value,
+        proyecto,
+        programa: document.getElementById('inPrograma').value.trim().toUpperCase(),
+        programaHorno: document.getElementById('inProgramaHorno').value,
         presionGeneral: document.getElementById('inPresionGeneral').value.trim(),
         pistola: document.getElementById('inPistola').value,
         boquilla: document.getElementById('inBoquilla').value.trim(),
@@ -785,7 +817,7 @@
         palmito: document.getElementById('inPalmito').value.trim(),
         bomba: document.getElementById('inBomba').value,
         reguladorPresion: document.getElementById('inReguladorPresion').value.trim(),
-        llavePaso: document.getElementById('inLlavePaso').value,
+        llavePaso: document.getElementById('inLlavePaso').value || '4',
         retorno: document.getElementById('inRetorno').value,
         alturaZ: document.getElementById('inAlturaZ').value.trim(),
         velocidadF: document.getElementById('inVelocidadF').value.trim(),
@@ -794,20 +826,40 @@
         postDelayIni: document.getElementById('inPostDelayIni').value.trim(),
         preDelayFin: document.getElementById('inPreDelayFin').value.trim(),
         postDelayFin: document.getElementById('inPostDelayFin').value.trim(),
-        esmalteColor: sel.value,
-        esmalteHex: opt ? (opt.dataset.hex || '#D4D4D4') : '#D4D4D4',
+        esmalteColor,
+        esmalteHex,
         capas: document.getElementById('inCapas').value.trim(),
         viscosidad: document.getElementById('inViscosidad').value.trim(),
-        notas: document.getElementById('inNotas').value.trim()
+        notas: document.getElementById('inNotas').value.trim(),
+        favorito: false,
+        fotos: []
       };
+
+      state.sessions.unshift(entry);
+      state.currentFicheIndex = 0;
+      saveSessionsLocal();
+
+      if (state.scriptUrl) {
+        try {
+          await fetch(state.scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'session', ...entry })
+          });
+        } catch {}
+      }
+
+      showStatus(`OK: SESIÓN ${entry.id} GUARDADA.`, 'ok');
+      renderHistorial();
+      renderFicheSelect();
+      renderFiche();
     }
 
-    function applyDataToForm(d) {
-      if (d.proyecto) document.getElementById('inProyecto').value = d.proyecto;
-      document.getElementById('inPrograma').value = d.programa || '';
-      document.getElementById('inProgramaHorno').value = d.programaHorno || '';
+    function applyDataToForm(d, isProfile = false) {
+      if (!d) return;
       document.getElementById('inPresionGeneral').value = d.presionGeneral || '';
-      document.getElementById('inPistola').value = d.pistola || 'P1 (LINEA)';
+      document.getElementById('inPistola').value = (d.pistola || 'P1').startsWith('P2') ? 'P2' : 'P1';
       document.getElementById('inBoquilla').value = d.boquilla || '';
       document.getElementById('inCaudalAguja').value = d.caudalAguja || '';
       document.getElementById('inPalmito').value = d.palmito || '';
@@ -822,285 +874,389 @@
       document.getElementById('inPostDelayIni').value = d.postDelayIni || '';
       document.getElementById('inPreDelayFin').value = d.preDelayFin || '';
       document.getElementById('inPostDelayFin').value = d.postDelayFin || '';
-      if (d.esmalteColor) document.getElementById('inEsmalteColor').value = d.esmalteColor;
-      onColorSelectChange();
-      document.getElementById('inCapas').value = d.capas || '';
-      document.getElementById('inViscosidad').value = d.viscosidad || '';
-      document.getElementById('inNotas').value = d.notas || '';
+
+      if (isProfile) {
+        document.getElementById('inFecha').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('inProyecto').value = '';
+        document.getElementById('inPrograma').value = '';
+        document.getElementById('inProgramaHorno').value = '';
+      } else {
+        document.getElementById('inFecha').value = d.fecha || new Date().toISOString().slice(0, 10);
+        document.getElementById('inOperador').value = d.operador || 'IZ';
+        document.getElementById('inProyecto').value = d.proyecto || '';
+        document.getElementById('inPrograma').value = d.programa || '';
+        document.getElementById('inProgramaHorno').value = d.programaHorno || '';
+        document.getElementById('inEsmalteColor').value = d.esmalteColor || '';
+        onColorSelectChange();
+        document.getElementById('inCapas').value = d.capas || '';
+        document.getElementById('inViscosidad').value = d.viscosidad || '';
+        document.getElementById('inNotas').value = d.notas || '';
+      }
     }
 
-    function saveCurrentAsFavorite() {
-      const d = collectFormData();
-      const label = `${d.proyecto || 'PERFIL'} · ${d.esmalteColor || ''} · ${d.pistola} (${d.presionGeneral || '?'}bar)`;
-      state.favorites.unshift({ label, data: d });
+    // ==================== PERFILES (04) ====================
+    function createProfileFromSession(idx) {
+      const s = state.sessions[idx];
+      if (!s) return;
+      const profile = {
+        nombre: `PERFIL ${state.favorites.length + 1}`,
+        presionGeneral: s.presionGeneral || '',
+        pistola: s.pistola || 'P1',
+        boquilla: s.boquilla || '',
+        caudalAguja: s.caudalAguja || '',
+        palmito: s.palmito || '',
+        bomba: s.bomba || 'T1',
+        reguladorPresion: s.reguladorPresion || '',
+        llavePaso: s.llavePaso || '4',
+        retorno: s.retorno || 'CERRADO',
+        alturaZ: s.alturaZ || '',
+        velocidadF: s.velocidadF || '',
+        spacing: s.spacing || '',
+        preDelayIni: s.preDelayIni || '',
+        postDelayIni: s.postDelayIni || '',
+        preDelayFin: s.preDelayFin || '',
+        postDelayFin: s.postDelayFin || ''
+      };
+      state.favorites.unshift(profile);
       saveFavoritesLocal();
       renderFavoritesSelect();
-      showStatus(`★ FAVORITO GUARDADO: ${label}`, 'ok');
+      renderFavoritosManager();
+      showStatus(`OK: AÑADIDO A 04 PERFILES (${profile.nombre}).`, 'ok');
     }
 
-    function loadSelectedFavorite() {
-      const idx = parseInt(document.getElementById('favSelect').value, 10);
-      if (isNaN(idx) || !state.favorites[idx]) return showStatus('ERR: NO HAY PERFIL FAVORITO SELECCIONADO.', 'error');
-      applyDataToForm(state.favorites[idx].data);
-      showStatus(`★ PERFIL CARGADO: ${state.favorites[idx].label}`, 'info');
+    function saveProfileFromCurrentFiche() {
+      createProfileFromSession(state.currentFicheIndex);
     }
 
-    async function saveSession() {
-      const proyecto = document.getElementById('inProyecto').value.trim();
-      if (!proyecto) return showStatus('ERR: INDICA UN PROYECTO.', 'error');
+    function renderFavoritesSelect() {
+      const sel = document.getElementById('favoritesSelect');
+      sel.innerHTML = '<option value="">CARGAR PERFIL...</option>';
+      state.favorites.forEach((f, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = f.nombre || `PERFIL ${idx + 1}`;
+        sel.appendChild(opt);
+      });
+    }
 
-      const id = `SES-${String(state.sessions.length + 1).padStart(3, '0')}`;
-      const fecha = document.getElementById('inFecha').value || new Date().toISOString().slice(0, 10);
-      const operador = document.getElementById('inOperador').value;
-      const d = collectFormData();
+    function loadProfileFromSelect() {
+      const sel = document.getElementById('favoritesSelect');
+      if (sel.value === '') return;
+      const idx = Number(sel.value);
+      const p = state.favorites[idx];
+      if (!p) return;
+      applyDataToForm(p, true);
+      sel.value = '';
+      showStatus(`OK: PERFIL "${p.nombre}" CARGADO (SOLO MÁQUINA).`, 'ok');
+    }
 
-      const entry = {
-        id,
-        fecha,
-        operador,
-        proyecto,
-        programa: d.programa,
-        programaHorno: d.programaHorno,
-        presionGeneral: d.presionGeneral,
-        pistola: d.pistola,
-        boquilla: d.boquilla,
-        caudalAguja: d.caudalAguja,
-        palmito: d.palmito,
-        bomba: d.bomba,
-        reguladorPresion: d.reguladorPresion,
-        llavePaso: d.llavePaso,
-        retorno: d.retorno,
-        alturaZ: d.alturaZ,
-        velocidadF: d.velocidadF,
-        spacing: d.spacing,
-        preDelayIni: d.preDelayIni,
-        postDelayIni: d.postDelayIni,
-        preDelayFin: d.preDelayFin,
-        postDelayFin: d.postDelayFin,
-        esmalteColor: d.esmalteColor,
-        esmalteHex: d.esmalteHex || getHexForColorLabel(d.esmalteColor),
-        capas: d.capas,
-        viscosidad: d.viscosidad,
-        estado: document.getElementById('inEstado').value,
-        notas: d.notas,
-        favorito: false,
-        sync: 'LOCAL'
-      };
-
-      state.sessions.unshift(entry);
-      saveSessionsLocal();
-      updateSessionIdPreview();
-      state.currentFicheIndex = 0;
-
-      if (state.scriptUrl) {
-        try {
-          await fetch(state.scriptUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'session', ...entry })
-          });
-          entry.sync = 'SHEETS';
-          saveSessionsLocal();
-          showStatus(`OK: ${id} GUARDADA Y ENVIADA A SHEETS.`, 'ok');
-        } catch {
-          showStatus(`OK: ${id} GUARDADA EN LOCAL (ERROR DE ENVÍO).`, 'error');
-        }
-      } else {
-        showStatus(`OK: ${id} GUARDADA EN LOCAL.`, 'ok');
+    function renderFavoritosManager() {
+      const list = document.getElementById('favoritosList');
+      const empty = document.getElementById('favoritosEmpty');
+      list.innerHTML = '';
+      if (state.favorites.length === 0) {
+        empty.classList.remove('hidden');
+        return;
       }
-
-      renderFicheSelect();
-      renderHistorial();
+      empty.classList.add('hidden');
+      state.favorites.forEach((f, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-black p-2.5 space-y-2';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input type="text" value="${escapeHtml(f.nombre || '')}" onchange="renameProfile(${idx}, this.value)"
+              class="ab-input py-1 px-2 text-[11px] font-bold uppercase flex-1 min-w-[160px]" placeholder="NOMBRE (EJ: FONDOS)">
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="loadProfileByIndex(${idx})" class="ab-btn-accent px-2.5 py-1 text-[10px] uppercase font-bold">CARGAR</button>
+              <button type="button" onclick="deleteProfile(${idx})" class="ab-btn px-2 py-1 text-[10px] uppercase">×</button>
+            </div>
+          </div>
+          <div class="text-[10px] uppercase bg-abBg border border-black/30 px-2 py-1 text-black/80">
+            COMP: <b>${escapeHtml(f.presionGeneral || '-')}</b> bar |
+            PIST: <b>${escapeHtml(f.pistola || '-')}</b> (${escapeHtml(f.boquilla || '-')}mm) |
+            BOMBA: <b>${escapeHtml(f.bomba || '-')}</b> (${escapeHtml(f.reguladorPresion || '-')}) |
+            LLAVE: <b>${escapeHtml(f.llavePaso || '4')}</b> |
+            Z: <b>${escapeHtml(f.alturaZ || '-')}</b> |
+            F: <b>${escapeHtml(f.velocidadF || '-')}</b>
+          </div>
+        `;
+        list.appendChild(card);
+      });
     }
 
+    function renameProfile(idx, name) {
+      if (!state.favorites[idx]) return;
+      state.favorites[idx].nombre = name.trim().toUpperCase() || `PERFIL ${idx + 1}`;
+      saveFavoritesLocal();
+      renderFavoritesSelect();
+      showStatus('OK: PERFIL RENOMBRADO.', 'ok');
+    }
+
+    function loadProfileByIndex(idx) {
+      const p = state.favorites[idx];
+      if (!p) return;
+      applyDataToForm(p, true);
+      switchView('session');
+      showStatus(`OK: PERFIL "${p.nombre}" CARGADO.`, 'ok');
+    }
+
+    function deleteProfile(idx) {
+      state.favorites.splice(idx, 1);
+      saveFavoritesLocal();
+      renderFavoritesSelect();
+      renderFavoritosManager();
+      showStatus('OK: PERFIL ELIMINADO.', 'info');
+    }
+
+    // ==================== FAVORITOS (solo marcador ★) ====================
+    function toggleFavoriteByIndex(idx) {
+      const s = state.sessions[idx];
+      if (!s) return;
+      s.favorito = !s.favorito;
+      saveSessionsLocal();
+      renderHistorial();
+      renderFiche();
+      showStatus(s.favorito ? `★ ${s.id} MARCADA COMO FAVORITA.` : `${s.id} QUITADA DE FAVORITAS.`, 'ok');
+    }
+
+    function toggleFavoriteCurrentFiche() {
+      toggleFavoriteByIndex(state.currentFicheIndex);
+    }
+
+    // ==================== FOTOS ====================
+    function getSessionPhotos(s) {
+      if (!s) return [];
+      if (Array.isArray(s.fotos)) return s.fotos;
+      if (s.foto) return [s.foto];
+      return [];
+    }
+
+    function triggerPhotoForSession(idx) {
+      activePhotoSessionIndex = idx;
+      document.getElementById('photoFileInput').value = '';
+      document.getElementById('photoFileInput').click();
+    }
+
+    function triggerCameraForSession(idx) {
+      activePhotoSessionIndex = idx;
+      document.getElementById('photoCameraInput').value = '';
+      document.getElementById('photoCameraInput').click();
+    }
+
+    function triggerPhotoForCurrentFiche() { triggerPhotoForSession(state.currentFicheIndex); }
+    function triggerCameraForCurrentFiche() { triggerCameraForSession(state.currentFicheIndex); }
+
+    function handlePhotoFileSelected(ev) {
+      const files = Array.from(ev.target.files || []);
+      if (!files.length || activePhotoSessionIndex < 0) return;
+      const s = state.sessions[activePhotoSessionIndex];
+      if (!s) return;
+      if (!Array.isArray(s.fotos)) s.fotos = getSessionPhotos(s);
+
+      let pending = files.length;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 900;
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            s.fotos.push(canvas.toDataURL('image/jpeg', 0.72));
+            pending--;
+            if (pending === 0) {
+              saveSessionsLocal();
+              renderHistorial();
+              renderFiche();
+              showStatus(`OK: ${files.length} FOTO(S) AÑADIDA(S).`, 'ok');
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function deletePhotoFromCurrentFiche(photoIdx) {
+      const s = state.sessions[state.currentFicheIndex];
+      if (!s || !Array.isArray(s.fotos)) return;
+      s.fotos.splice(photoIdx, 1);
+      saveSessionsLocal();
+      renderFiche();
+      renderHistorial();
+      showStatus('OK: FOTO ELIMINADA.', 'info');
+    }
+
+    // ==================== TAB 2: FICHA ====================
     function renderFicheSelect() {
       const sel = document.getElementById('ficheSelect');
       sel.innerHTML = '';
-      state.sessions.forEach((s, i) => {
+      state.sessions.forEach((s, idx) => {
         const opt = document.createElement('option');
-        opt.value = String(i);
+        opt.value = String(idx);
         opt.textContent = `${s.favorito ? '★ ' : ''}${s.id} — ${s.proyecto} (${s.fecha})`;
         sel.appendChild(opt);
       });
-      if (state.sessions.length > 0) {
-        state.currentFicheIndex = Math.max(0, Math.min(state.currentFicheIndex, state.sessions.length - 1));
-        sel.value = String(state.currentFicheIndex);
-      }
+      if (state.currentFicheIndex >= state.sessions.length) state.currentFicheIndex = Math.max(0, state.sessions.length - 1);
+      sel.value = String(state.currentFicheIndex);
     }
 
-    function stepFiche(delta) {
-      if (state.sessions.length === 0) return;
+    function onFicheSelectChange() {
+      state.currentFicheIndex = Number(document.getElementById('ficheSelect').value) || 0;
+      renderFiche();
+    }
+
+    function moveFiche(delta) {
+      if (!state.sessions.length) return;
       state.currentFicheIndex = (state.currentFicheIndex + delta + state.sessions.length) % state.sessions.length;
       document.getElementById('ficheSelect').value = String(state.currentFicheIndex);
       renderFiche();
     }
 
     function renderFiche() {
-      const empty = document.getElementById('ficheEmpty');
       const card = document.getElementById('ficheCard');
-      if (state.sessions.length === 0) {
-        empty.classList.remove('hidden');
+      const empty = document.getElementById('ficheEmpty');
+      if (!state.sessions.length) {
         card.classList.add('hidden');
+        empty.classList.remove('hidden');
         return;
       }
-      const sel = document.getElementById('ficheSelect');
-      const idx = parseInt(sel.value, 10);
-      if (!isNaN(idx)) state.currentFicheIndex = idx;
-      const s = state.sessions[state.currentFicheIndex];
-      if (!s) return;
-
-      empty.classList.add('hidden');
       card.classList.remove('hidden');
+      empty.classList.add('hidden');
 
-      document.getElementById('fId').textContent = s.id;
+      const s = state.sessions[state.currentFicheIndex] || state.sessions[0];
+      document.getElementById('fId').textContent = s.id || 'SES';
       document.getElementById('fProyecto').textContent = s.proyecto || '—';
       document.getElementById('fFecha').textContent = s.fecha || '—';
       document.getElementById('fOperador').textContent = s.operador || '—';
       document.getElementById('fPrograma').textContent = s.programa || '—';
-      document.getElementById('fProgramaHorno').textContent = s.programaHorno || '—';
-      document.getElementById('fEstado').textContent = s.estado || 'OK';
-
+      document.getElementById('fHorno').textContent = s.programaHorno || '—';
       document.getElementById('fPresionGeneral').textContent = s.presionGeneral ? `${s.presionGeneral} bar` : '—';
-      document.getElementById('fPistola').textContent = s.pistola || '—';
+      document.getElementById('fPistola').textContent = (s.pistola || '—').replace(/\s*\(.*\)/, '');
       document.getElementById('fBoquilla').textContent = s.boquilla ? `${s.boquilla} mm` : '—';
       document.getElementById('fCaudalAguja').textContent = s.caudalAguja || '—';
       document.getElementById('fPalmito').textContent = s.palmito || '—';
-
       document.getElementById('fBomba').textContent = s.bomba || '—';
       document.getElementById('fReguladorPresion').textContent = s.reguladorPresion || '—';
       document.getElementById('fLlavePaso').textContent = s.llavePaso ? `ESCALA ${s.llavePaso}` : '—';
       document.getElementById('fRetorno').textContent = s.retorno || '—';
-
       document.getElementById('fAlturaZ').textContent = s.alturaZ || '—';
-    function toggleFavoriteByIndex(idx) {
-      const s = state.sessions[idx];
-      if (!s) return;
-      s.favorito = !s.favorito;
-      saveSessionsLocal();
-      const label = `${s.id} · ${s.proyecto} · ${s.esmalteColor || ''}`;
+      document.getElementById('fVelocidadF').textContent = s.velocidadF || '—';
+      document.getElementById('fSpacing').textContent = s.spacing || '—';
+      document.getElementById('fPreDelayIni').textContent = s.preDelayIni || '—';
+      document.getElementById('fPostDelayIni').textContent = s.postDelayIni || '—';
+      document.getElementById('fPreDelayFin').textContent = s.preDelayFin || '—';
+      document.getElementById('fPostDelayFin').textContent = s.postDelayFin || '—';
+      document.getElementById('fColor').textContent = s.esmalteColor || '—';
+      document.getElementById('fColorSwatch').style.backgroundColor = s.esmalteHex || '#FFFFFF';
+      document.getElementById('fCapas').textContent = s.capas || '—';
+      document.getElementById('fViscosidad').textContent = s.viscosidad || '—';
+      document.getElementById('fNotas').textContent = s.notas || '—';
+
+      const favBtn = document.getElementById('ficheFavBtn');
+      const favBadge = document.getElementById('fFavBadge');
       if (s.favorito) {
-        if (!state.favorites.some(f => f.data && f.data.id === s.id)) {
-          state.favorites.unshift({ label, data: s });
-          saveFavoritesLocal();
-        }
-        renderFavoritesSelect();
-        showStatus(`★ ${s.id} AÑADIDA A FAVORITOS.`, 'ok');
+        favBtn.classList.add('ab-btn-active');
+        favBadge.classList.remove('hidden');
       } else {
-        state.favorites = state.favorites.filter(f => !(f.data && f.data.id === s.id));
-        saveFavoritesLocal();
-        renderFavoritesSelect();
-        showStatus(`${s.id} QUITADA DE FAVORITOS.`, 'info');
+        favBtn.classList.remove('ab-btn-active');
+        favBadge.classList.add('hidden');
       }
-      renderFicheSelect();
-      renderFiche();
-      renderHistorial();
+
+      const photos = getSessionPhotos(s);
+      const grid = document.getElementById('fPhotosGrid');
+      const pEmpty = document.getElementById('fPhotosEmpty');
+      grid.innerHTML = '';
+      if (!photos.length) {
+        pEmpty.classList.remove('hidden');
+      } else {
+        pEmpty.classList.add('hidden');
+        photos.forEach((src, i) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'relative border border-black bg-white';
+          wrap.innerHTML = `
+            <img src="${src}" alt="Foto ${i + 1}" class="w-full h-36 object-cover">
+            <button type="button" onclick="deletePhotoFromCurrentFiche(${i})" class="no-print absolute top-1 right-1 bg-abAccent border border-black px-1.5 py-0.5 text-[10px] font-bold">×</button>
+          `;
+          grid.appendChild(wrap);
+        });
+      }
     }
 
-    function toggleFavoriteCurrentFiche() {
-      toggleFavoriteByIndex(state.currentFicheIndex);
-    }
-    }
-
-    function toggleFavoriteCurrentFiche() {
+    function loadCurrentFicheToSession() {
       const s = state.sessions[state.currentFicheIndex];
       if (!s) return;
-      s.favorito = !s.favorito;
-      saveSessionsLocal();
-      if (s.favorito) {
-        const label = `${s.id} · ${s.proyecto} · ${s.esmalteColor || ''}`;
-        state.favorites.unshift({ label, data: s });
-        saveFavoritesLocal();
-        renderFavoritesSelect();
-        showStatus(`★ ${s.id} AÑADIDA A FAVORITOS.`, 'ok');
-      } else {
-        showStatus(`${s.id} QUITADA DE FAVORITOS.`, 'info');
-      }
-      renderFicheSelect();
-      renderFiche();
-    }
-
-    function duplicateCurrentFicheToForm() {
-      const s = state.sessions[state.currentFicheIndex];
-      if (!s) return;
-      document.getElementById('inOperador').value = s.operador || 'IZ';
-      applyDataToForm(s);
-      document.getElementById('inEstado').value = s.estado || 'OK';
+      applyDataToForm(s, false);
       switchView('session');
-      showStatus(`OK: PARÁMETROS DE ${s.id} CARGADOS.`, 'info');
+      showStatus(`OK: ${s.id} CARGADA EN 01 SESIÓN.`, 'ok');
     }
 
-    function copyFicheText() {
+    function copyCurrentFiche() {
       const s = state.sessions[state.currentFicheIndex];
       if (!s) return;
-      const text = [
-        `${s.id} — ${s.proyecto} (${s.fecha} | OP: ${s.operador} | Horno: ${s.programaHorno || '-'})`,
-        `Compresor: ${s.presionGeneral || '-'} bar | Pistola: ${s.pistola || '-'} | Boquilla: ${s.boquilla || '-'} mm | Caudal aguja: ${s.caudalAguja || '-'} | Palmito: ${s.palmito || '-'}`,
-        `Bomba: ${s.bomba || '-'} | Regulador: ${s.reguladorPresion || '-'} | Llave de paso: ${s.llavePaso || '-'} | Retorno: ${s.retorno || '-'}`,
-        `CNC: Z ${s.alturaZ || '-'} mm | F ${s.velocidadF || '-'} | Spacing ${s.spacing || '-'} mm | Delays (s): preIni ${s.preDelayIni || '0'}, postIni ${s.postDelayIni || '0'}, preFin ${s.preDelayFin || '0'}, postFin ${s.postDelayFin || '0'}`,
-        `Color: ${s.esmalteColor || '-'} | Capas: ${s.capas || '-'} | Viscosidad: ${s.viscosidad || '-'}`,
-        `Estado: ${s.estado || 'OK'}`,
-        `Notas: ${s.notas || '-'}`
-      ].join('\n');
-
+      const text = `${s.id} | ${s.proyecto} | ${s.fecha} | OP:${s.operador} | COMP:${s.presionGeneral}bar | PIST:${s.pistola} ${s.boquilla}mm | BOMBA:${s.bomba} REG:${s.reguladorPresion} LLAVE:${s.llavePaso} RET:${s.retorno} | Z:${s.alturaZ} F:${s.velocidadF} SP:${s.spacing} | COLOR:${s.esmalteColor} CAPAS:${s.capas} VISC:${s.viscosidad}`;
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
       ta.select();
-      try {
-        document.execCommand('copy');
-        showStatus('OK: FICHA COPIADA AL PORTAPAPELES.', 'ok');
-      } catch {
-        showStatus('ERR: NO SE PUDO COPIAR.', 'error');
-      }
+      document.execCommand('copy');
       document.body.removeChild(ta);
+      showStatus('OK: FICHA COPIADA AL PORTAPAPELES.', 'ok');
     }
 
+    // ==================== TAB 3: HISTORIAL ====================
     function renderHistorial() {
-      const q = (document.getElementById('histSearch').value || '').trim().toLowerCase();
       const tbody = document.getElementById('histTableBody');
       const mobile = document.getElementById('histMobileList');
       const empty = document.getElementById('histEmpty');
+      const q = (document.getElementById('histSearch').value || '').trim().toLowerCase();
       tbody.innerHTML = '';
       mobile.innerHTML = '';
 
-      const filtered = state.sessions
-        .map((s, idx) => ({ s, idx }))
-        .filter(({ s }) => {
-          if (!q) return true;
-          return `${s.id} ${s.proyecto} ${s.operador} ${s.esmalteColor} ${s.pistola} ${s.notas}`.toLowerCase().includes(q);
-        });
+      const filtered = state.sessions.map((s, idx) => ({ s, idx })).filter(({ s }) =>
+        !q || String(s.proyecto || '').toLowerCase().includes(q) || String(s.esmalteColor || '').toLowerCase().includes(q)
+      );
 
-      document.getElementById('histCount').textContent = filtered.length;
-      if (filtered.length === 0) {
+      if (!filtered.length) {
         empty.classList.remove('hidden');
         return;
       }
       empty.classList.add('hidden');
 
       filtered.forEach(({ s, idx }) => {
-        const hex = s.esmalteHex || getHexForColorLabel(s.esmalteColor);
+        const photos = getSessionPhotos(s);
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-abBg';
         tr.innerHTML = `
-          <td class="p-2 border-r border-black/20 font-bold whitespace-nowrap">${s.favorito ? '★ ' : ''}${escapeHtml(s.id)}</td>
           <td class="p-2 border-r border-black/20 whitespace-nowrap">${escapeHtml(s.fecha)}</td>
-          <td class="p-2 border-r border-black/20">${escapeHtml(s.operador)}</td>
-          <td class="p-2 border-r border-black/20 uppercase font-medium">${escapeHtml(s.proyecto)}</td>
+          <td class="p-2 border-r border-black/20 font-bold uppercase">${escapeHtml(s.proyecto)}</td>
+          <td class="p-2 border-r border-black/20 text-center">${escapeHtml(s.presionGeneral || '-')}</td>
+          <td class="p-2 border-r border-black/20 text-center">${escapeHtml(s.reguladorPresion || '-')}</td>
+          <td class="p-2 border-r border-black/20 text-center">${escapeHtml((s.pistola || '-').replace(/\s*\(.*\)/, ''))}</td>
+          <td class="p-2 border-r border-black/20 text-center">${escapeHtml(s.capas || '-')}</td>
+          <td class="p-2 border-r border-black/20 text-center">${escapeHtml(s.caudalAguja || '-')}</td>
           <td class="p-2 border-r border-black/20 whitespace-nowrap">
             <span class="inline-flex items-center gap-1">
-              <span class="w-3 h-3 border border-black inline-block" style="background-color:${escapeHtml(hex)}"></span>
-              <span>${escapeHtml(s.esmalteColor || '-')}</span>
+              <span class="w-3 h-3 border border-black inline-block" style="background:${escapeHtml(s.esmalteHex || '#FFFFFF')}"></span>
+              ${escapeHtml(s.esmalteColor || '-')}
             </span>
           </td>
-          <td class="p-2 border-r border-black/20">${escapeHtml(s.pistola || '-')}</td>
-          <td class="p-2 border-r border-black/20">${s.presionGeneral ? escapeHtml(s.presionGeneral) + 'b' : '-'}</td>
-          <td class="p-2 border-r border-black/20">${escapeHtml(s.alturaZ || '-')} / ${escapeHtml(s.velocidadF || '-')}</td>
-          <td class="p-2 border-r border-black/20 uppercase">${escapeHtml(s.estado || 'OK')}</td>
+          <td class="p-2 border-r border-black/20 text-center whitespace-nowrap">
+            <button type="button" onclick="triggerCameraForSession(${idx})" class="ab-btn px-1.5 py-0.5 text-[9px]">CAM</button>
+            <button type="button" onclick="triggerPhotoForSession(${idx})" class="ab-btn px-1.5 py-0.5 text-[9px]">+${photos.length}</button>
+          </td>
+          <td class="p-2 border-r border-black/20 text-center">
+            <button type="button" onclick="toggleFavoriteByIndex(${idx})" class="ab-btn px-1.5 py-0.5 text-[10px] ${s.favorito ? 'ab-btn-active' : ''}">★</button>
+          </td>
+          <td class="p-2 border-r border-black/20 text-center">
+            <button type="button" onclick="createProfileFromSession(${idx})" class="ab-btn px-1.5 py-0.5 text-[9px]">+P</button>
+          </td>
           <td class="p-2 text-center whitespace-nowrap">
-            <button type="button" onclick="toggleFavoriteByIndex(${idx})" title="Marcar como favorito"
-              class="ab-btn ${s.favorito ? 'ab-btn-active' : ''} px-2 py-0.5 text-[10px] mr-1">★</button>
-            <button type="button" onclick="openFiche(${idx})" class="ab-btn px-2 py-0.5 text-[10px] uppercase">VER</button>
+            <button type="button" onclick="openFiche(${idx})" class="ab-btn px-1.5 py-0.5 text-[9px]">VER</button>
+            <button type="button" onclick="deleteSession(${idx})" class="ab-btn px-1.5 py-0.5 text-[9px]">×</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -1108,17 +1264,25 @@
         const card = document.createElement('div');
         card.className = 'bg-white border border-black p-2.5 space-y-1.5';
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-[11px] font-bold uppercase">${s.favorito ? '★ ' : ''}${escapeHtml(s.id)} · ${escapeHtml(s.proyecto)}</div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" onclick="toggleFavoriteByIndex(${idx})"
-                class="ab-btn ${s.favorito ? 'ab-btn-active' : ''} px-2 py-1 text-[10px]">★</button>
-              <button type="button" onclick="openFiche(${idx})" class="ab-btn-accent px-2.5 py-1 text-[10px] uppercase font-bold">VER</button>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold uppercase">${s.favorito ? '★ ' : ''}${escapeHtml(s.proyecto)}</div>
+              <div class="text-[9px] text-black/70 uppercase">${escapeHtml(s.fecha)} · COMP:${escapeHtml(s.presionGeneral || '-')} · BOMBA:${escapeHtml(s.reguladorPresion || '-')} · CAPAS:${escapeHtml(s.capas || '-')}</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="toggleFavoriteByIndex(${idx})" class="ab-btn px-2 py-1 text-[10px] ${s.favorito ? 'ab-btn-active' : ''}">★</button>
+              <button type="button" onclick="createProfileFromSession(${idx})" class="ab-btn px-2 py-1 text-[9px]">+P</button>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 text-[10px] text-black/80 uppercase">
-            <span class="w-3.5 h-3.5 border border-black inline-block shrink-0" style="background-color:${escapeHtml(hex)}"></span>
-            <span class="truncate">${escapeHtml(s.esmalteColor || '-')} · ${escapeHtml(s.fecha)} · OP: ${escapeHtml(s.operador)}</span>
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="triggerCameraForSession(${idx})" class="ab-btn px-2 py-1 text-[9px]">CAM</button>
+              <button type="button" onclick="triggerPhotoForSession(${idx})" class="ab-btn px-2 py-1 text-[9px]">FOTO (${photos.length})</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="openFiche(${idx})" class="ab-btn-accent px-2.5 py-1 text-[9px] font-bold">VER</button>
+              <button type="button" onclick="deleteSession(${idx})" class="ab-btn px-2 py-1 text-[9px]">×</button>
+            </div>
           </div>
         `;
         mobile.appendChild(card);
@@ -1130,34 +1294,31 @@
       switchView('fiche');
     }
 
+    function deleteSession(idx) {
+      state.sessions.splice(idx, 1);
+      saveSessionsLocal();
+      renderHistorial();
+      renderFicheSelect();
+      renderFiche();
+      showStatus('OK: SESIÓN ELIMINADA.', 'info');
+    }
+
     function exportCSV() {
-      if (state.sessions.length === 0) return showStatus('ERR: NO HAY SESIONES PARA EXPORTAR.', 'error');
-      const headers = [
-        'ID', 'Fecha', 'Operador', 'Proyecto', 'Programa', 'Programa Horno',
-        'Presion General (bar)', 'Pistola', 'Boquilla (mm)', 'Caudal Aguja', 'Palmito',
-        'Bomba', 'Regulador Presion', 'Llave de Paso', 'Retorno',
-        'Altura Z (mm)', 'Velocidad CNC (F)', 'Spacing (mm)',
-        'Pre Delay Inicial (s)', 'Post Delay Inicial (s)', 'Pre Delay Final (s)', 'Post Delay Final (s)',
-        'Color', 'Capas', 'Viscosidad', 'Estado', 'Notas'
-      ];
+      if (!state.sessions.length) return showStatus('ERR: NO HAY SESIONES.', 'error');
+      const headers = ['ID','Fecha','Operador','Proyecto','Programa','Horno','Presion Gral','Pistola','Boquilla','Caudal Aguja','Palmito','Bomba','Regulador','Llave','Retorno','Z','F','Spacing','Pre Ini','Post Ini','Pre Fin','Post Fin','Color','Capas','Viscosidad','Notas'];
       const rows = state.sessions.map(s => [
         s.id, s.fecha, s.operador, s.proyecto, s.programa, s.programaHorno,
         s.presionGeneral, s.pistola, s.boquilla, s.caudalAguja, s.palmito,
         s.bomba, s.reguladorPresion, s.llavePaso, s.retorno,
-        s.alturaZ, s.velocidadF, s.spacing,
-        s.preDelayIni, s.postDelayIni, s.preDelayFin, s.postDelayFin,
-        s.esmalteColor, s.capas, s.viscosidad, s.estado, s.notas
+        s.alturaZ, s.velocidadF, s.spacing, s.preDelayIni, s.postDelayIni, s.preDelayFin, s.postDelayFin,
+        s.esmalteColor, s.capas, s.viscosidad, s.notas
       ]);
-      const esc = v => {
-        const str = String(v ?? '');
-        return (str.includes(';') || str.includes('"') || str.includes('\n')) ? `"${str.replace(/"/g, '""')}"` : str;
-      };
-      const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.map(esc).join(';'))].join('\r\n');
+      const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))].join('\r\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `LAEL_Parametros_Maquina_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `LAEL_Maquina_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1165,17 +1326,180 @@
       showStatus('OK: CSV EXPORTADO.', 'ok');
     }
 
+    // ==================== TAB 5: HORNO ====================
+    function initHornoSteps(stepsData = null) {
+      const tbody = document.getElementById('hornoStepsBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      if (Array.isArray(stepsData) && stepsData.length > 0) {
+        stepsData.forEach((st, i) => addHornoStepRow(i + 1, st.rampa, st.tempProg, st.tempReal));
+      } else {
+        for (let i = 1; i <= 8; i++) addHornoStepRow(i, '', '', '');
+      }
+    }
+
+    function addHornoStepRow(num = null, rampa = '', tempProg = '', tempReal = '') {
+      const tbody = document.getElementById('hornoStepsBody');
+      if (!tbody) return;
+      const stepNum = num || (tbody.children.length + 1);
+      const tr = document.createElement('tr');
+      tr.className = 'horno-step-row';
+      tr.innerHTML = `
+        <td class="p-1.5 border-r border-black/20 text-center font-bold bg-abBg step-num">${stepNum}</td>
+        <td class="p-1 border-r border-black/20"><input type="text" class="ab-input py-1 px-1.5 text-[10px] step-rampa" value="${escapeHtml(rampa)}" placeholder="min"></td>
+        <td class="p-1 border-r border-black/20"><input type="number" inputmode="decimal" step="1" class="ab-input py-1 px-1.5 text-[10px] step-temp-prog" value="${escapeHtml(tempProg)}" placeholder="°C"></td>
+        <td class="p-1 border-r border-black/20"><input type="number" inputmode="decimal" step="1" class="ab-input py-1 px-1.5 text-[10px] step-temp-real" value="${escapeHtml(tempReal)}" placeholder="°C"></td>
+        <td class="p-1 text-center"><button type="button" onclick="removeHornoStepRow(this)" class="ab-btn px-1.5 py-0.5 text-[10px]">×</button></td>
+      `;
+      tbody.appendChild(tr);
+      renumberHornoSteps();
+    }
+
+    function removeHornoStepRow(btn) {
+      const tbody = document.getElementById('hornoStepsBody');
+      if (!tbody || tbody.children.length <= 1) return;
+      btn.closest('tr').remove();
+      renumberHornoSteps();
+    }
+
+    function renumberHornoSteps() {
+      document.querySelectorAll('#hornoStepsBody .horno-step-row').forEach((row, i) => {
+        const cell = row.querySelector('.step-num');
+        if (cell) cell.textContent = String(i + 1);
+      });
+    }
+
+    function renderHornoSelectInSession() {
+      const sel = document.getElementById('inProgramaHorno');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">SIN PERFIL DE HORNO</option>';
+      state.hornos.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h.nombre;
+        opt.textContent = h.nombre;
+        sel.appendChild(opt);
+      });
+      if (prev) sel.value = prev;
+    }
+
+    function saveHornoProfile() {
+      const nombre = document.getElementById('hornoNombre').value.trim().toUpperCase();
+      if (!nombre) return showStatus('ERR: ESCRIBE UN NOMBRE PARA EL PROGRAMA DEL HORNO.', 'error');
+
+      const steps = Array.from(document.querySelectorAll('#hornoStepsBody .horno-step-row')).map(row => ({
+        rampa: row.querySelector('.step-rampa').value.trim(),
+        tempProg: row.querySelector('.step-temp-prog').value.trim(),
+        tempReal: row.querySelector('.step-temp-real').value.trim()
+      }));
+
+      const profile = {
+        nombre,
+        fecha: document.getElementById('hornoFecha').value || new Date().toISOString().slice(0, 10),
+        horaActiva: document.getElementById('hornoHoraActiva').value,
+        temporizador: document.getElementById('hornoTemporizador').value.trim(),
+        horaArranque: document.getElementById('hornoHoraArranque').value,
+        steps,
+        conos: document.getElementById('hornoConos').value.trim(),
+        tempMaxReal: document.getElementById('hornoTempMaxReal').value.trim(),
+        tempTaller: document.getElementById('hornoTempTaller').value.trim(),
+        notas: document.getElementById('hornoNotas').value.trim()
+      };
+
+      const existingIdx = state.hornos.findIndex(h => h.nombre.toUpperCase() === nombre);
+      if (existingIdx >= 0) state.hornos[existingIdx] = profile;
+      else state.hornos.unshift(profile);
+
+      saveHornosLocal();
+      renderHornoSelectInSession();
+      renderHornoProfiles();
+      showStatus(`OK: PERFIL DE HORNO "${nombre}" GUARDADO.`, 'ok');
+    }
+
+    function loadHornoProfile(idx) {
+      const h = state.hornos[idx];
+      if (!h) return;
+      document.getElementById('hornoNombre').value = h.nombre || '';
+      document.getElementById('hornoFecha').value = h.fecha || new Date().toISOString().slice(0, 10);
+      document.getElementById('hornoHoraActiva').value = h.horaActiva || '';
+      document.getElementById('hornoTemporizador').value = h.temporizador || '';
+      document.getElementById('hornoHoraArranque').value = h.horaArranque || '';
+      initHornoSteps(h.steps);
+      document.getElementById('hornoConos').value = h.conos || '';
+      document.getElementById('hornoTempMaxReal').value = h.tempMaxReal || '';
+      document.getElementById('hornoTempTaller').value = h.tempTaller || '';
+      document.getElementById('hornoNotas').value = h.notas || '';
+      showStatus(`OK: PERFIL "${h.nombre}" CARGADO.`, 'info');
+    }
+
+    function deleteHornoProfile(idx) {
+      state.hornos.splice(idx, 1);
+      saveHornosLocal();
+      renderHornoSelectInSession();
+      renderHornoProfiles();
+      showStatus('OK: PERFIL DE HORNO ELIMINADO.', 'info');
+    }
+
+    function renderHornoProfiles() {
+      const list = document.getElementById('hornoProfilesList');
+      const empty = document.getElementById('hornoProfilesEmpty');
+      if (!list || !empty) return;
+      list.innerHTML = '';
+      if (!state.hornos.length) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      state.hornos.forEach((h, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-black p-2.5 space-y-1.5';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[11px] font-bold uppercase">
+              <span class="bg-abAccent border border-black px-1.5 py-0.5 mr-1.5">${escapeHtml(h.nombre)}</span>
+              <span class="text-black/70 text-[10px] font-normal">${escapeHtml(h.fecha || '')} · ${Array.isArray(h.steps) ? h.steps.length : 0} PASOS</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="loadHornoProfile(${idx})" class="ab-btn px-2.5 py-1 text-[10px] uppercase">CARGAR / EDITAR</button>
+              <button type="button" onclick="deleteHornoProfile(${idx})" class="ab-btn px-2 py-1 text-[10px] uppercase">×</button>
+            </div>
+          </div>
+          <div class="text-[10px] uppercase text-black/80 bg-abBg border border-black/30 px-2 py-1">
+            CONOS: <b>${escapeHtml(h.conos || '-')}</b> |
+            T. MAX REAL: <b>${escapeHtml(h.tempMaxReal || '-')}°C</b> |
+            T. TALLER: <b>${escapeHtml(h.tempTaller || '-')}°C</b>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    // ==================== CONFIG ====================
     function saveConfigUrl() {
-      const url = document.getElementById('configScriptUrl').value.trim();
-      state.scriptUrl = url;
-      try { localStorage.setItem(STORAGE_KEYS.scriptUrl, url); } catch {}
+      state.scriptUrl = document.getElementById('configScriptUrl').value.trim();
+      try { localStorage.setItem(STORAGE_KEYS.scriptUrl, state.scriptUrl); } catch {}
       updateSyncIndicator();
-      showStatus(url ? 'OK: URL /EXEC GUARDADA.' : 'URL ELIMINADA.', 'ok');
+      showStatus(state.scriptUrl ? 'OK: URL GUARDADA.' : 'URL DESCONECTADA.', 'ok');
     }
 
     function clearConfigUrl() {
       document.getElementById('configScriptUrl').value = '';
       saveConfigUrl();
+    }
+
+    async function syncColorsFromInventory() {
+      showStatus('SINCRONIZANDO COLORES...', 'info');
+      try {
+        const res = await fetch(INVENTORY_SCRIPT_URL);
+        const data = await res.json();
+        if (data && Array.isArray(data.colores) && data.colores.length) {
+          state.colors = data.colores.map(c => ({ ref: c.ref, color: c.color, hex: c.hex || '#FFFFFF' }));
+          populateColorSelect();
+          showStatus(`OK: ${state.colors.length} COLORES ACTUALIZADOS.`, 'ok');
+        }
+      } catch {
+        showStatus('ERR: NO SE PUDO CONECTAR CON INVENTARIO.', 'error');
+      }
     }
 
     function escapeHtml(str) {
